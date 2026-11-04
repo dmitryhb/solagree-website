@@ -71,10 +71,12 @@ absolute symlink to `website-releases/releases/<64-character-id>/public`.
 A live real directory, escaping symlink, symlink entry or special file fails
 closed. No automatic legacy-directory rename is attempted.
 
-For a privileged staging publisher, isolated candidate nginx explicitly uses the
-existing `www-data` worker and its normal supplementary groups. This keeps the
-prepared host's protected ancestor permissions intact. Production and non-root
-publishers retain their existing worker behavior; callers cannot select a user.
+For a privileged (root) publisher, staging or production, isolated candidate
+nginx explicitly uses the existing `www-data` worker and its normal
+supplementary groups, the same identity the live nginx runs as. This keeps the
+prepared host's protected ancestor permissions intact (`/home/<site>` is 750
+with the site group). Non-root publishers retain their existing worker
+behavior; callers cannot select a user.
 
 The private store has `incoming/<random-token>` and `releases/<id>`. A single
 nonblocking filesystem lock serializes initialization, promotion and rollback.

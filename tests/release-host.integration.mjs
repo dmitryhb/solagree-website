@@ -79,8 +79,8 @@ function childHost(fixture, request) {
 }
 
 if (process.env.TEST_PREPARED_RELEASE !== 'true') {
-test('privileged staging candidate uses the existing Linux worker group through a protected ancestor', () => {
-  for (const [environment, effectiveUid, allowed] of [['staging', 0, true], ['staging', 1005, false], ['production', 0, false]]) {
+test('privileged candidate uses the existing Linux worker group through a protected ancestor', () => {
+  for (const [environment, effectiveUid, allowed] of [['staging', 0, true], ['staging', 1005, false], ['production', 0, true], ['production', 1005, false]]) {
     const fixture = releaseFixture(environment)
     chmodSync(fixture.directory, 0o755)
     rmSync(join(fixture.directory, 'bin/curl'))
