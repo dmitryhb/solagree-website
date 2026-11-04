@@ -55,8 +55,12 @@ through stdin, never command arguments, proof files or release metadata.
 
 ## Store, transactions and retained content
 
-Production uses `/home/solagree/website-releases` as `solagree` (SSH transport
-`ubuntu@15.204.253.205`). Staging uses
+Production uses `/home/solagree/website-releases` as `root` (SSH transport
+`ubuntu@15.204.253.205`, existing `sudo -n -u root` for Python and rsync). The
+4 November 2026 legacy-webroot conversion created the store, releases and the
+`public_html` symlink root-owned inside the root-owned `/home/solagree`, so a
+helper running as `solagree` cannot read them (`Permission denied` on
+`release.json`). Staging uses
 `ubuntu@solagree.qamachine.com:/home/qa_solagree/website-releases`, using
 existing `sudo -n -u root` transport for Python and rsync. Staging releases and
 served trees are root-owned, with private bundles mode 0700. The protected
