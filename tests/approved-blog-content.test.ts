@@ -20,6 +20,7 @@ const getArticle = (slug: string) => {
 describe('Approved Blog articles', () => {
   it('publishes the approved entries in date order with one featured article', () => {
     expect(publishedArticles.map(article => article.slug)).toEqual([
+      'how-to-use-ai-in-your-divorce',
       'healthy-divorce-future-co-parenting',
       'hidden-risks-naked-mediation',
       'relieving-uneasy-feeling-resolving-divorce',
@@ -28,8 +29,15 @@ describe('Approved Blog articles', () => {
     ])
     expect(publishedArticles.filter(article => article.featured).map(article => article.slug))
       .toEqual(['four-reasons-not-use-ai-get-divorced'])
-    expect(publishedArticles.every(article => article.authorImage === '/images/amanda.webp')).toBe(true)
-    expect(publishedArticles.every(article => article.authorRole === 'CEO & Founder, SOLAGREE®')).toBe(true)
+    const amandaArticles = publishedArticles.filter(article => article.author === 'Amanda Mason')
+    expect(amandaArticles).toHaveLength(5)
+    expect(amandaArticles.every(article => article.authorImage === '/images/amanda.webp')).toBe(true)
+    expect(amandaArticles.every(article => article.authorRole === 'CEO & Founder, SOLAGREE®')).toBe(true)
+
+    const guestArticle = getArticle('how-to-use-ai-in-your-divorce')
+    expect(guestArticle.author).toBe('Melanie Johnson, CDFA®')
+    expect(guestArticle.authorRole).toBe('National Director, Second Saturday Divorce Workshops')
+    expect(guestArticle.authorImage).toBeUndefined()
   })
 
   it('keeps source body structure and original-publication notices in the safe renderer format', () => {
@@ -71,12 +79,22 @@ describe('Approved Blog articles', () => {
     expect(healthyCoParenting.body).toContain('## Prepare for a healthier co-parenting future')
 
     expect(parseArticleBody(relievingAnxiety.body).some(block => block.type === 'list')).toBe(true)
+
+    const aiHowTo = getArticle('how-to-use-ai-in-your-divorce')
+    const aiHowToTables = parseArticleBody(aiHowTo.body).filter(block => block.type === 'table')
+    expect(aiHowTo.category).toBe('Divorce & AI')
+    expect(aiHowToTables).toHaveLength(1)
+    expect(aiHowToTables[0]?.type === 'table' && aiHowToTables[0].header).toHaveLength(3)
+    expect(aiHowToTables[0]?.type === 'table' && aiHowToTables[0].rows).toHaveLength(9)
+    expect(aiHowTo.body).toContain('## Five Ways AI Can Help You Right Now')
+    expect(aiHowTo.body).toContain('[Find a Second Saturday workshop near you.](https://www.secondsaturday.com/locations/)')
     expect(JSON.stringify(parseArticleBody(nakedMediation.body))).toContain('https://www.freshstartsregistry.com/')
   })
 
   it('validates every article and exposes only their internal URLs to the sitemap', () => {
     expect(() => validateResourceContentEntries(resourceContentEntries)).not.toThrow()
     expect(getArticleSitemapRoutes(publishedArticles).map(route => route.path)).toEqual([
+      '/blog/how-to-use-ai-in-your-divorce',
       '/blog/healthy-divorce-future-co-parenting',
       '/blog/hidden-risks-naked-mediation',
       '/blog/relieving-uneasy-feeling-resolving-divorce',
@@ -101,6 +119,7 @@ describe('Approved Blog articles', () => {
       .toBe(141230)
 
     expect(publishedArticles.map(article => article.featuredImage)).toEqual([
+      '/images/blog-how-to-use-ai-in-your-divorce-hero.webp',
       '/images/blog-healthy-divorce-future-co-parenting.webp',
       '/images/blog-hidden-risks-naked-mediation.webp',
       '/images/blog-relieving-uneasy-feeling-resolving-divorce.webp',

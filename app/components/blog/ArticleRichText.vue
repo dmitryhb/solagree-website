@@ -87,6 +87,7 @@ const blocks = computed(() => parseArticleBody(props.body))
       <div
         v-else-if="block.type === 'table'"
         class="article-rich-text__table"
+        :data-columns="block.header.length"
         role="region"
         aria-label="Table"
         tabindex="0"
