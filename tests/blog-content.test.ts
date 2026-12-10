@@ -298,4 +298,73 @@ Take our quick quiz to see whether the process fits your situation.
     expect(wrapper.find('img[src^="javascript:"]').exists()).toBe(false)
     expect(wrapper.findAll('img')).toHaveLength(1)
   })
+
+  it('parses pipe tables with alignment, inline markup, escaped pipes and uneven rows', () => {
+    const blocks = parseArticleBody([
+      'Intro paragraph that runs straight into a table.',
+      '| Option | Cost | Notes |',
+      '| :--- | ---: | :---: |',
+      '| **Mediation** | $3,500 | See [fees](/pricing) |',
+      '| Litigation | $15,000+ | a \\| b |',
+      '| Short row |',
+      '| One | Two | Three | Extra |',
+      '',
+      'After the table.'
+    ].join('\n'))
+
+    expect(blocks.map(block => block.type)).toEqual(['paragraph', 'table', 'paragraph'])
+
+    const table = blocks[1]
+    if (table?.type !== 'table') {
+      throw new Error('expected a table block')
+    }
+
+    expect(table.align).toEqual(['left', 'right', 'center'])
+    expect(table.header).toEqual([
+      [{ type: 'text', value: 'Option' }],
+      [{ type: 'text', value: 'Cost' }],
+      [{ type: 'text', value: 'Notes' }]
+    ])
+    expect(table.rows).toHaveLength(4)
+    expect(table.rows[0]?.[0]).toEqual([{ tokens: [{ type: 'text', value: 'Mediation' }], type: 'emphasis', value: 'Mediation' }])
+    expect(table.rows[0]?.[2]).toEqual([{ type: 'text', value: 'See ' }, { href: '/pricing', type: 'link', value: 'fees' }])
+    expect(table.rows[1]?.[2]).toEqual([{ type: 'text', value: 'a | b' }])
+    expect(table.rows[2]?.map(cell => cell[0])).toEqual([
+      { type: 'text', value: 'Short row' },
+      { type: 'text', value: '' },
+      { type: 'text', value: '' }
+    ])
+    expect(table.rows[3]).toHaveLength(3)
+  })
+
+  it('keeps pipe text without a matching delimiter row as a paragraph', () => {
+    expect(parseArticleBody('| A | B |\n| --- |\n| 1 | 2 |').map(block => block.type)).toEqual(['paragraph'])
+    expect(parseArticleBody('Either this | or that').map(block => block.type)).toEqual(['paragraph'])
+  })
+
+  it('renders tables in a scrollable region with header cells and no raw HTML', () => {
+    const wrapper = mount(ArticleRichText, {
+      props: {
+        body: [
+          '| Track | Price |',
+          '| --- | ---: |',
+          '| CORE | $3,500 |',
+          '| <script>alert(1)</script> | [bad](javascript:alert(1)) |'
+        ].join('\n')
+      }
+    })
+
+    const region = wrapper.get('.article-rich-text__table')
+
+    expect(region.attributes('role')).toBe('region')
+    expect(region.attributes('tabindex')).toBe('0')
+    expect(wrapper.findAll('th').map(cell => cell.text())).toEqual(['Track', 'Price'])
+    expect(wrapper.findAll('th').every(cell => cell.attributes('scope') === 'col')).toBe(true)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper.findAll('td')[1]?.attributes('data-align')).toBe('right')
+    expect(wrapper.findAll('td')[0]?.attributes('data-align')).toBeUndefined()
+    expect(wrapper.find('script').exists()).toBe(false)
+    expect(wrapper.find('a[href^="javascript:"]').exists()).toBe(false)
+    expect(wrapper.findAll('td')[2]?.text()).toBe('<script>alert(1)</script>')
+  })
 })

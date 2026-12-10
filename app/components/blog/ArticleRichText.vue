@@ -84,6 +84,42 @@ const blocks = computed(() => parseArticleBody(props.body))
           <ArticleInlineContent :tokens="item" />
         </li>
       </ul>
+      <div
+        v-else-if="block.type === 'table'"
+        class="article-rich-text__table"
+        role="region"
+        aria-label="Table"
+        tabindex="0"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th
+                v-for="(cell, columnIndex) in block.header"
+                :key="columnIndex"
+                scope="col"
+                :data-align="block.align[columnIndex] ?? undefined"
+              >
+                <ArticleInlineContent :tokens="cell" />
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(row, rowIndex) in block.rows"
+              :key="rowIndex"
+            >
+              <td
+                v-for="(cell, columnIndex) in row"
+                :key="columnIndex"
+                :data-align="block.align[columnIndex] ?? undefined"
+              >
+                <ArticleInlineContent :tokens="cell" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p
         v-else
         :class="{ 'article-rich-text__lead': index === 0 }"
