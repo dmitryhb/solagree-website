@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { publishedArticles, publishedNewsItems } from '../app/data/resource-content'
 
 const assetDetails = [
+  ['blog-how-to-use-ai-in-your-divorce-hero.webp', 2288, 1526, 131316, 'e3e996aaf0070770c86c2011296111f19c7164684753c1de9a366d82fcbf6034'],
   ['blog-healthy-divorce-future-co-parenting.webp', 1440, 2160, 143584, 'ae9b2e8813f1ecfdd20c1f5528847edded506e4f631820220843613cad18b470'],
   ['blog-hidden-risks-naked-mediation.webp', 1600, 844, 53880, '315c7270aed474b0bc3f500f5053743221cd202c5c2727a8fbbdc9cf66fc6166'],
   ['blog-four-reasons-ai-divorce-hero.webp', 2288, 1526, 106730, '42c5c0b62325441e192214061dd2a1cf7887940706009644b37f3851cde5ac17'],
@@ -59,7 +60,7 @@ describe('Approved Blog and News media assets', () => {
   it('assigns an approved local image to every published Blog and News card', () => {
     const entries = [...publishedArticles, ...publishedNewsItems]
 
-    expect(entries).toHaveLength(10)
+    expect(entries).toHaveLength(11)
     expect(entries.every(entry => entry.featuredImage?.startsWith('/images/'))).toBe(true)
   })
 })

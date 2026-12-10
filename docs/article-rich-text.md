@@ -96,6 +96,28 @@ Take our quick quiz to see whether the process fits your situation.
 - CTA callouts render as the card style (`.article-rich-text__callout`) with a
   `SiteButton` action.
 
+### Tables
+
+A pipe table is a header row, a delimiter row and any number of body rows:
+
+```
+| Approach | Typical cost | Time to resolution |
+| :--- | ---: | :---: |
+| Litigation | $15,000 - $50,000+ | 12-24 months |
+| Mediation | $3,500 - $8,000 | 2-4 months |
+```
+
+- The delimiter row needs the same number of columns as the header row, and
+  each of its cells is at least three dashes. Without a matching delimiter row
+  the lines stay a visible paragraph.
+- `:---` aligns a column left, `---:` right, `:---:` center.
+- Leading and trailing pipes are optional. `\|` is a literal pipe inside a cell.
+- The table ends at the first blank line or the first line without a pipe.
+- Short rows get empty cells; cells beyond the header's column count are dropped.
+- Cells support inline markup.
+- Tables render inside `.article-rich-text__table`, a keyboard-focusable region
+  that scrolls horizontally on narrow screens instead of widening the page.
+
 ## Inline markup
 
 | Syntax | Renders as |

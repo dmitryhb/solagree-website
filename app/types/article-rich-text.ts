@@ -28,3 +28,14 @@ export type ArticleRichTextBlock =
   | { content: ArticleInlineToken[], level: 2 | 3 | 4, type: 'heading' }
   | { content: ArticleInlineToken[], type: 'paragraph' }
   | { items: ArticleInlineToken[][], ordered: boolean, type: 'list' }
+  | {
+    /** One entry per column, taken from the delimiter row (`:---`, `:---:`, `---:`). */
+    align: ArticleTableAlign[]
+    header: ArticleInlineToken[][]
+    /** Body rows, each padded or trimmed to the header's column count. */
+    rows: ArticleInlineToken[][][]
+    type: 'table'
+  }
+
+/** Column alignment of an article table; `null` keeps the default (start) alignment. */
+export type ArticleTableAlign = 'left' | 'center' | 'right' | null

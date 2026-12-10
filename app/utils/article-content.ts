@@ -1,7 +1,8 @@
 import type {
   ArticleCalloutVariant,
   ArticleInlineToken,
-  ArticleRichTextBlock
+  ArticleRichTextBlock,
+  ArticleTableAlign
 } from '~/types/article-rich-text'
 
 /**
@@ -18,6 +19,96 @@ const CALLOUT_MARKER_PATTERN = /^>\s*\[!([A-Za-z]+)\]\s*(.*)$/
 const IMAGE_LINE_PATTERN = /^!\[([^\]]*)\]\((.+)\)$/
 const CTA_CALLOUT_START = ':::callout'
 const CTA_CALLOUT_END = ':::'
+const TABLE_DELIMITER_CELL_PATTERN = /^:?-{3,}:?$/
+
+/**
+ * Splits a pipe table row into trimmed cell sources. Leading and trailing pipes
+ * are optional; `\|` keeps a literal pipe inside a cell.
+ */
+const splitTableRow = (line: string): string[] => {
+  let source = line.trim()
+
+  if (source.startsWith('|')) {
+    source = source.slice(1)
+  }
+
+  if (source.endsWith('|') && !source.endsWith('\\|')) {
+    source = source.slice(0, -1)
+  }
+
+  const cells: string[] = []
+  let current = ''
+
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index] ?? ''
+
+    if (character === '\\' && source[index + 1] === '|') {
+      current += '|'
+      index += 1
+      continue
+    }
+
+    if (character === '|') {
+      cells.push(current.trim())
+      current = ''
+      continue
+    }
+
+    current += character
+  }
+
+  cells.push(current.trim())
+
+  return cells
+}
+
+/** Reads a delimiter row (`| --- | :---: |`) into column alignments, or undefined when the line is not one. */
+const readTableDelimiter = (line: string): ArticleTableAlign[] | undefined => {
+  if (!line.includes('|') && !line.includes('-')) {
+    return undefined
+  }
+
+  const cells = splitTableRow(line)
+
+  if (cells.length === 0 || !cells.every(cell => TABLE_DELIMITER_CELL_PATTERN.test(cell))) {
+    return undefined
+  }
+
+  return cells.map((cell) => {
+    const left = cell.startsWith(':')
+    const right = cell.endsWith(':')
+
+    if (left && right) {
+      return 'center'
+    }
+
+    if (right) {
+      return 'right'
+    }
+
+    return left ? 'left' : null
+  })
+}
+
+/** A table starts with a header row containing a pipe, followed by a delimiter row with the same column count. */
+const readTableStart = (line: string, nextLine: string | undefined): { align: ArticleTableAlign[], header: string[] } | undefined => {
+  if (!line.includes('|') || nextLine === undefined) {
+    return undefined
+  }
+
+  const align = readTableDelimiter(nextLine.trim())
+  const header = splitTableRow(line)
+
+  if (!align || align.length !== header.length) {
+    return undefined
+  }
+
+  return { align, header }
+}
+
+/** Pads short rows with empty cells and drops cells beyond the header's column count. */
+const fitTableRow = (cells: string[], columnCount: number): string[] =>
+  Array.from({ length: columnCount }, (_, column) => cells[column] ?? '')
 
 const CALLOUT_VARIANTS: readonly ArticleCalloutVariant[] = ['note', 'tip', 'important', 'warning', 'caution']
 
@@ -308,6 +399,34 @@ export const parseArticleBody = (body: string): ArticleRichTextBlock[] => {
       continue
     }
 
+    const tableStart = readTableStart(line, lines[lineIndex + 1])
+    if (tableStart) {
+      const columnCount = tableStart.header.length
+      const rows: ArticleInlineToken[][][] = []
+
+      lineIndex += 2
+
+      while (lineIndex < lines.length) {
+        const candidate = (lines[lineIndex] ?? '').trim()
+
+        if (!candidate || !candidate.includes('|')) {
+          break
+        }
+
+        rows.push(fitTableRow(splitTableRow(candidate), columnCount).map(cell => parseArticleInlineContent(cell)))
+        lineIndex += 1
+      }
+
+      blocks.push({
+        align: tableStart.align,
+        header: tableStart.header.map(cell => parseArticleInlineContent(cell)),
+        rows,
+        type: 'table'
+      })
+
+      continue
+    }
+
     const image = line.match(IMAGE_LINE_PATTERN)
     if (image) {
       const alt = image[1] ?? ''
@@ -358,6 +477,7 @@ export const parseArticleBody = (body: string): ArticleRichTextBlock[] => {
         || UNORDERED_ITEM_PATTERN.test(candidate)
         || CALLOUT_MARKER_PATTERN.test(candidate)
         || IMAGE_LINE_PATTERN.test(candidate)
+        || readTableStart(candidate, lines[lineIndex + 1]) !== undefined
       ) {
         break
       }
