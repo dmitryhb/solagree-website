@@ -185,11 +185,12 @@ class Host:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        # The privileged staging publisher must use the same existing worker
+        # The privileged publisher must use the same existing worker
         # identity as its protected host. Nginx loads its supplementary groups;
         # its compile-time default may not traverse the protected app ancestor.
-        # Production and non-root publishers retain their existing behavior.
-        worker = "user www-data;\n" if os.geteuid() == 0 and self.request["policy"]["environment"] == "staging" else ""
+        # Production is root-owned too, and its live nginx runs as www-data in
+        # the site group. Non-root publishers retain their existing behavior.
+        worker = "user www-data;\n" if os.geteuid() == 0 else ""
         with tempfile.TemporaryDirectory(prefix="candidate-", dir=self.store) as nginx:
             config = os.path.join(nginx, "nginx.conf")
             with open(config, "w") as output:

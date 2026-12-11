@@ -55,8 +55,12 @@ through stdin, never command arguments, proof files or release metadata.
 
 ## Store, transactions and retained content
 
-Production uses `/home/solagree/website-releases` as `solagree` (SSH transport
-`ubuntu@15.204.253.205`). Staging uses
+Production uses `/home/solagree/website-releases` as `root` (SSH transport
+`ubuntu@15.204.253.205`, existing `sudo -n -u root` for Python and rsync). The
+4 November 2026 legacy-webroot conversion created the store, releases and the
+`public_html` symlink root-owned inside the root-owned `/home/solagree`, so a
+helper running as `solagree` cannot read them (`Permission denied` on
+`release.json`). Staging uses
 `ubuntu@solagree.qamachine.com:/home/qa_solagree/website-releases`, using
 existing `sudo -n -u root` transport for Python and rsync. Staging releases and
 served trees are root-owned, with private bundles mode 0700. The protected
@@ -67,10 +71,12 @@ absolute symlink to `website-releases/releases/<64-character-id>/public`.
 A live real directory, escaping symlink, symlink entry or special file fails
 closed. No automatic legacy-directory rename is attempted.
 
-For a privileged staging publisher, isolated candidate nginx explicitly uses the
-existing `www-data` worker and its normal supplementary groups. This keeps the
-prepared host's protected ancestor permissions intact. Production and non-root
-publishers retain their existing worker behavior; callers cannot select a user.
+For a privileged (root) publisher, staging or production, isolated candidate
+nginx explicitly uses the existing `www-data` worker and its normal
+supplementary groups, the same identity the live nginx runs as. This keeps the
+prepared host's protected ancestor permissions intact (`/home/<site>` is 750
+with the site group). Non-root publishers retain their existing worker
+behavior; callers cannot select a user.
 
 The private store has `incoming/<random-token>` and `releases/<id>`. A single
 nonblocking filesystem lock serializes initialization, promotion and rollback.
