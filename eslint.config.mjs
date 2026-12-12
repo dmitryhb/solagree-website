@@ -5,7 +5,8 @@ import withNuxt from './.nuxt/eslint.config.mjs'
 const restrictedImport = /^(?:(?:~~|@@)\/app\/|(?:~|@)\/|(?:\.\.?\/)+(?:app\/)?|\/app\/)(?:composables|services)(?!.*\/\.\.(?:\/|$))(?:\/|$)/
 const boundaryMessage = 'Data, types, and utilities must not depend on composables or services.'
 
-// Match the application exports in Nuxt's generated #imports registry.
+// Match the application exports in Nuxt's generated imports registry.
+const autoImportSources = ['#imports', '#build/imports']
 const nuxtImports = readFileSync(new URL('./.nuxt/imports.d.ts', import.meta.url), 'utf8')
 const restrictedAutoImports = [...nuxtImports.matchAll(/^export (?:type )?\{ ([^}]+) \} from '\.\.\/app\/(?:composables|services)\/[^']+';/gm)]
   .flatMap(([, names]) => names.split(', ').map(name => name.split(' as ').at(-1)))
@@ -22,10 +23,17 @@ const importBoundary = {
         : node.source?.value
       if (typeof source !== 'string') return
 
-      const dynamic = node.type === 'ImportExpression'
-      if (!dynamic && restrictedImport.test(source)) return
+      const checkedByCore = node.type !== 'ImportExpression' && node.type !== 'TSImportType'
+      if (checkedByCore && restrictedImport.test(source)) return
 
-      if ((dynamic && source === '#imports') || restrictedImport.test(normalizeImport(source))) {
+      const isRegistry = !checkedByCore && autoImportSources.includes(source)
+      if (isRegistry) {
+        let qualifier = node.qualifier
+        while (qualifier?.type === 'TSQualifiedName') qualifier = qualifier.left
+        if (qualifier && !restrictedAutoImports.includes(qualifier.name)) return
+      }
+
+      if (isRegistry || restrictedImport.test(normalizeImport(source))) {
         context.report({ node: node.source, message: boundaryMessage })
       }
     }
@@ -34,7 +42,8 @@ const importBoundary = {
       ImportDeclaration: check,
       ExportNamedDeclaration: check,
       ExportAllDeclaration: check,
-      ImportExpression: check
+      ImportExpression: check,
+      TSImportType: check
     }
   }
 }
@@ -58,7 +67,7 @@ export default withNuxt({
   plugins: { solagree: { rules: { 'import-boundary': importBoundary } } },
   rules: {
     'no-restricted-imports': ['error', {
-      paths: [{ name: '#imports', importNames: restrictedAutoImports, message: boundaryMessage }],
+      paths: autoImportSources.map(name => ({ name, importNames: restrictedAutoImports, message: boundaryMessage })),
       patterns: [{ regex: restrictedImport.source, message: boundaryMessage }]
     }],
     'solagree/import-boundary': 'error'
