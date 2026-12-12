@@ -28,8 +28,8 @@ const sitemapExclusions = {
 
 const getStaticPagePaths = (): Set<string> => {
   const paths = new Set<string>()
-  for (const file of globSync('**/*.vue', { cwd: pagesDir })) {
-    const segments = file.replace(/(?:\.(?:client|server))?\.vue$/, '').split(/[\\/]/)
+  for (const file of globSync('**/*.{vue,js,mjs,cjs,jsx,ts,mts,cts,tsx}', { cwd: pagesDir })) {
+    const segments = file.replace(/(?:\.(?:client|server))?\.[^.]+$/, '').split(/[\\/]/)
       .filter(segment => !/^\(.+\)$/.test(segment))
     if (segments.some(segment => segment.includes('['))) continue
     if (segments.at(-1) === 'index') segments.pop()
