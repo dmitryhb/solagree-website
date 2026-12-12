@@ -107,6 +107,11 @@ describeClient('useDailyAnalyticsAttempt retry queue', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(Array(3).fill('https://portal.example.test/api/analytics/capture'))
     expect(fetchMock.mock.calls.map(([, options]) => options.body.event.eventId)).toEqual(['a', 'b', 'c'])
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'POST', keepalive: true })
+    expect(fetchMock.mock.calls.map(([, options]) => options)).toEqual(['a', 'b', 'c'].map(eventId => ({
+      method: 'POST',
+      body: { event: event(eventId), context: null },
+      keepalive: true
+    })))
     expect(readQueue()).toEqual([])
     wrapper.unmount()
   })
