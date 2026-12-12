@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ApplicationFieldShell from './ApplicationFieldShell.vue'
 
 const model = defineModel<string>({ required: true })
 
@@ -55,79 +56,61 @@ const props = withDefaults(defineProps<{
 const resolvedPlaceholder = computed(() => {
   return props.placeholder ?? (props.variant === 'default' ? 'Type here...' : undefined)
 })
-
-const resolvedDescribedBy = computed(() => {
-  return [
-    props.describedBy,
-    props.hint && props.hintId ? props.hintId : undefined
-  ].filter(Boolean).join(' ') || undefined
-})
 </script>
 
 <template>
-  <div
-    class="form-field"
+  <ApplicationFieldShell
     :class="[
       `form-field--${variant}`,
       { 'form-field--multiline': multiline }
     ]"
+    :id="id"
+    :label="label"
+    :described-by="describedBy"
+    :hint="hint"
+    :hint-id="hintId"
+    :label-visually-hidden="labelVisuallyHidden"
+    :optional-label="optionalLabel"
+    :required="required"
+    :show-required-indicator="showRequiredIndicator"
   >
-    <label
-      class="form-field__label"
-      :class="{ 'sr-only': labelVisuallyHidden }"
-      :for="id"
-    >
-      {{ label }}<small
-        v-if="optionalLabel"
-        class="form-field__optional"
-      >{{ ' ' + optionalLabel }}</small><span
-        v-if="required && showRequiredIndicator && !labelVisuallyHidden"
-        class="form-field__required"
-        aria-hidden="true"
-      >*</span>
-    </label>
-    <p
-      v-if="hint && hintId"
-      :id="hintId"
-      class="form-field__hint"
-    >
-      {{ hint }}
-    </p>
-    <textarea
-      v-if="multiline"
-      :id="id"
-      v-model="model"
-      class="form-field__control"
-      :name="name"
-      :rows="rows"
-      :autocomplete="autocomplete"
-      :aria-describedby="resolvedDescribedBy"
-      :disabled="disabled"
-      :inputmode="inputmode"
-      :maxlength="maxlength"
-      :placeholder="resolvedPlaceholder"
-      :readonly="readonly"
-      :required="required"
-    />
-    <input
-      v-else
-      :id="id"
-      v-model="model"
-      class="form-field__control"
-      :name="name"
-      :type="type"
-      :autocomplete="autocomplete"
-      :disabled="disabled"
-      :inputmode="inputmode"
-      :min="min"
-      :max="max"
-      :maxlength="maxlength"
-      :pattern="pattern"
-      :placeholder="resolvedPlaceholder"
-      :readonly="readonly"
-      :required="required"
-      :title="title"
-      :aria-describedby="resolvedDescribedBy"
-    >
-  </div>
+    <template #default="{ describedBy: resolvedDescribedBy }">
+      <textarea
+        v-if="multiline"
+        :id="id"
+        v-model="model"
+        class="form-field__control"
+        :name="name"
+        :rows="rows"
+        :autocomplete="autocomplete"
+        :aria-describedby="resolvedDescribedBy"
+        :disabled="disabled"
+        :inputmode="inputmode"
+        :maxlength="maxlength"
+        :placeholder="resolvedPlaceholder"
+        :readonly="readonly"
+        :required="required"
+      />
+      <input
+        v-else
+        :id="id"
+        v-model="model"
+        class="form-field__control"
+        :name="name"
+        :type="type"
+        :autocomplete="autocomplete"
+        :disabled="disabled"
+        :inputmode="inputmode"
+        :min="min"
+        :max="max"
+        :maxlength="maxlength"
+        :pattern="pattern"
+        :placeholder="resolvedPlaceholder"
+        :readonly="readonly"
+        :required="required"
+        :title="title"
+        :aria-describedby="resolvedDescribedBy"
+      >
+    </template>
+  </ApplicationFieldShell>
 </template>

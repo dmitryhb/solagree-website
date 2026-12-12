@@ -3,9 +3,7 @@ import {
   getCdfaApplicationSubmissionErrorMessage,
   submitCdfaApplication
 } from '~/services/cdfa-application-api'
-import { refreshTermsAfterVersionConflict } from '~/utils/professional-terms'
-import { usePortalFormSubmissionOptions } from '~/composables/usePortalFormSubmissionOptions'
-import { focusPageDestination } from '~/utils/focus-destination'
+import { useProfessionalApplicationForm } from '~/composables/useProfessionalApplicationForm'
 import { validateNativeForm } from '~/utils/native-form-validation'
 import type { CdfaApplicationFormState } from '~/types/cdfa-application'
 import type { ApplicationResult } from '~/types/form-options'
@@ -23,8 +21,6 @@ export interface UseCdfaApplicationFormReturn {
 export const useCdfaApplicationForm = (
   options: { refreshTerms?: () => Promise<void> } = {}
 ): UseCdfaApplicationFormReturn => {
-  const portalSubmissionOptions = usePortalFormSubmissionOptions()
-  const { trackEvent } = useGoogleAnalytics()
   const formEl = ref<HTMLFormElement | null>(null)
   const hasAttemptedSubmit = ref(false)
 
@@ -46,7 +42,7 @@ export const useCdfaApplicationForm = (
     firstSpecializationInput?.focus()
   }
 
-  const submission = useApplicationSubmission<CdfaApplicationFormState, Awaited<ReturnType<typeof submitCdfaApplication>>>({
+  const submission = useProfessionalApplicationForm({
     validate: async () => {
       hasAttemptedSubmit.value = true
 
@@ -63,23 +59,14 @@ export const useCdfaApplicationForm = (
       return true
     },
     getFormState: () => form,
-    submit: async (formState) => {
-      try {
-        return await submitCdfaApplication(formState, { ...portalSubmissionOptions })
-      } catch (error) {
-        await refreshTermsAfterVersionConflict(error, options.refreshTerms, () => { form.termsAccepted = false })
-        throw error
-      }
+    submit: submitCdfaApplication,
+    analytics: {
+      partner_type: 'cdfa',
+      source: 'cdfa_application_form'
     },
-    onSuccess: async () => {
-      trackEvent('partner_application_submitted', {
-        partner_type: 'cdfa',
-        source: 'cdfa_application_form'
-      })
-
-      await navigateTo('/cdfa-application/sent')
-      await focusPageDestination()
-    },
+    successRoute: '/cdfa-application/sent',
+    refreshTerms: options.refreshTerms,
+    resetTermsAcceptance: () => { form.termsAccepted = false },
     getErrorMessage: getCdfaApplicationSubmissionErrorMessage
   })
 
