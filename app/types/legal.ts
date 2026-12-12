@@ -1,10 +1,6 @@
-export type LegalSlug = 'terms-of-service' | 'privacy-policy' | 'accessibility'
+import type { LegalSlug } from '#shared/types/legal-navigation'
 
-export interface LegalNavItem {
-  label: string
-  slug: LegalSlug
-  to: string
-}
+export type { LegalNavItem, LegalSlug } from '#shared/types/legal-navigation'
 
 export interface LegalTextBlock {
   type: 'text'

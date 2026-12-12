@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { legalNavItems } from '../app/data/legal-pages'
 import { militaryLandingPage, specialNeedsLandingPage } from '../app/data/family-landing-pages'
 import { publishedNewsItems, resourceContentEntries } from '../app/data/resource-content'
@@ -21,6 +21,31 @@ const NON_INDEXABLE_PATH_PATTERNS: Array<readonly [string, RegExp]> = [
 ]
 
 const getSitemapLocs = (xml: string): string[] => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1] || '')
+
+describe('Sitemap route handler', () => {
+  it('serves the complete sitemap for the runtime origin with XML and cache headers', async () => {
+    const siteUrl = 'https://staging.example.com/'
+    const setHeader = vi.fn()
+    const useRuntimeConfig = vi.fn(() => ({ public: { siteUrl } }))
+    vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
+    vi.stubGlobal('setHeader', setHeader)
+    vi.stubGlobal('useRuntimeConfig', useRuntimeConfig)
+
+    try {
+      const { default: handler } = await import('../server/routes/sitemap.xml')
+      const event = {} as Parameters<typeof handler>[0]
+
+      expect(await handler(event)).toBe(renderSitemapXml(sitemapRoutes, siteUrl))
+      expect(useRuntimeConfig).toHaveBeenCalledWith(event)
+      expect(setHeader.mock.calls).toEqual([
+        [event, 'Content-Type', 'application/xml; charset=utf-8'],
+        [event, 'Cache-Control', 'public, max-age=3600, s-maxage=86400']
+      ])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('Sitemap document rendering', () => {
   it('renders a complete XML urlset document for every route exactly once', () => {
