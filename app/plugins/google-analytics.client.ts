@@ -1,3 +1,4 @@
+import type { VNode } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 export default defineNuxtPlugin((nuxtApp) => {
@@ -8,12 +9,27 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   const router = useRouter()
+  const error = useError()
+  const startedRoutes = new WeakMap<VNode, RouteLocationNormalizedLoaded>()
   let pendingRoute: RouteLocationNormalizedLoaded | undefined
-  let readyRoute: RouteLocationNormalizedLoaded | undefined
+  let finishedRoute: RouteLocationNormalizedLoaded | undefined
+  let errorRoute: RouteLocationNormalizedLoaded | undefined
+
+  const isPageMounted = (route: RouteLocationNormalizedLoaded) => {
+    // A query or fragment change can replace the VNode during pending setup.
+    // The mounted page's Nuxt RouteProvider carries its current route in that case.
+    const provider = route.matched.at(-1)?.instances.default?.$parent?.$props
+
+    return provider && 'route' in provider && provider.route === route
+  }
 
   const headEntry = useHead({}, {
     onRendered() {
-      if (!pendingRoute || pendingRoute !== readyRoute || pendingRoute !== router.currentRoute.value) {
+      if (!pendingRoute || nuxtApp.isHydrating || pendingRoute !== router.currentRoute.value) {
+        return
+      }
+
+      if (pendingRoute !== errorRoute && pendingRoute !== finishedRoute && !isPageMounted(pendingRoute)) {
         return
       }
 
@@ -23,27 +39,43 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   })
 
-  const onPageReady = (route: RouteLocationNormalizedLoaded) => {
-    readyRoute = route
-
-    if (pendingRoute === route) {
+  const requestHeadRender = () => {
+    if (pendingRoute) {
       // Request a head render even when the new URL has the same head entries.
       headEntry.patch({})
     }
   }
 
-  nuxtApp.hook('app:suspense:resolve', () => onPageReady(router.currentRoute.value))
-  nuxtApp.hook('page:finish', (page) => {
-    const route = router.currentRoute.value
+  nuxtApp.hook('app:suspense:resolve', () => {
+    if (error.value) {
+      errorRoute = router.currentRoute.value
+    }
 
-    if (!nuxtApp.isHydrating && page && page.type === route.matched.at(-1)?.components?.default) {
-      onPageReady(route)
+    requestHeadRender()
+  })
+  nuxtApp.hook('page:start', (page) => {
+    if (page) {
+      startedRoutes.set(page, router.currentRoute.value)
     }
   })
+  nuxtApp.hook('page:finish', (page) => {
+    if (page) {
+      const route = startedRoutes.get(page)
 
-  watch(useError(), (error) => {
-    if (error && !nuxtApp.isHydrating) {
-      onPageReady(router.currentRoute.value)
+      if (route === router.currentRoute.value) {
+        finishedRoute = route
+      }
+    }
+
+    requestHeadRender()
+  })
+  nuxtApp.hook('page:transition:finish', () => nextTick(requestHeadRender))
+
+  watch(error, (currentError) => {
+    errorRoute = currentError ? router.currentRoute.value : undefined
+
+    if (currentError) {
+      requestHeadRender()
     }
   }, { flush: 'post' })
 
@@ -54,13 +86,11 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     pendingRoute = to
 
-    // NuxtPage reuses the rendered page for query, fragment and trailing-slash changes.
-    if (readyRoute && to.path.replace(/\/+$/, '') === readyRoute.path.replace(/\/+$/, '')) {
-      await nextTick()
+    // A reused page updates its route prop without a new page:finish hook.
+    await nextTick()
 
-      if (pendingRoute === to && router.currentRoute.value === to) {
-        onPageReady(to)
-      }
+    if (pendingRoute === to) {
+      requestHeadRender()
     }
   })
 })
