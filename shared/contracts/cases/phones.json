@@ -1,0 +1,80 @@
+[
+  {
+    "name": "plain domestic digits",
+    "input": "4155550100",
+    "domestic": {"websiteMatches": true, "portal": {"normalized": "4155550100"}},
+    "withCountryCode": {"websiteMatches": true, "portal": {"normalized": "4155550100"}}
+  },
+  {
+    "name": "domestic parentheses and hyphen",
+    "input": "(415) 555-0100",
+    "domestic": {"websiteMatches": true, "portal": {"normalized": "(415) 555-0100"}},
+    "withCountryCode": {"websiteMatches": true, "portal": {"normalized": "(415) 555-0100"}}
+  },
+  {
+    "name": "domestic dot separators",
+    "input": "415.555.0100",
+    "domestic": {"websiteMatches": true, "portal": {"normalized": "415.555.0100"}},
+    "withCountryCode": {"websiteMatches": true, "portal": {"normalized": "415.555.0100"}}
+  },
+  {
+    "name": "US country code without a plus",
+    "input": "1-415-555-0100",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": true, "portal": {"normalized": "1-415-555-0100"}}
+  },
+  {
+    "name": "US country code with a plus",
+    "input": "+1 415.555 0100",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": true, "portal": {"normalized": "+1 415.555 0100"}}
+  },
+  {
+    "name": "non-US prefix accepted by the general Portal normalizer",
+    "input": "+31 20 555 0100",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"normalized": "+31 20 555 0100"}}
+  },
+  {
+    "name": "seven digits accepted by the general Portal normalizer",
+    "input": "555-0100",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"normalized": "555-0100"}}
+  },
+  {
+    "name": "too few digits for either variant",
+    "input": "555-010",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"statusMessage": "A valid phone number is required"}}
+  },
+  {
+    "name": "letters alongside ten digits are accepted by the Portal normalizers",
+    "input": "call 415-555-0100",
+    "domestic": {"websiteMatches": false, "portal": {"normalized": "call 415-555-0100"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"normalized": "call 415-555-0100"}}
+  },
+  {
+    "name": "Portal collapses surrounding and repeated spaces",
+    "input": " 415  555 0100 ",
+    "domestic": {"websiteMatches": false, "portal": {"normalized": "415 555 0100"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"normalized": "415 555 0100"}}
+  },
+  {
+    "name": "plus inside ten digits is accepted by the general Portal normalizer",
+    "input": "415+555-0100",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"normalized": "415+555-0100"}}
+  },
+  {
+    "name": "punctuation without digits",
+    "input": "---------",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Use a 10-digit US phone number"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"statusMessage": "A valid phone number is required"}}
+  },
+  {
+    "name": "empty required phone",
+    "input": "",
+    "domestic": {"websiteMatches": false, "portal": {"statusMessage": "Phone number must be between 7 and 40 characters"}},
+    "withCountryCode": {"websiteMatches": false, "portal": {"statusMessage": "Phone number must be between 7 and 40 characters"}}
+  }
+]

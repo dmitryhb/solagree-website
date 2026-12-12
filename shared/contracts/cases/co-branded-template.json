@@ -1,0 +1,48 @@
+[
+  {
+    "name": "standard: compatible template",
+    "pageType": "standard",
+    "templateId": "solagree-basic-v1",
+    "expectedTemplateId": "solagree-basic-v1"
+  },
+  {
+    "name": "standard: missing template",
+    "pageType": "standard",
+    "expectedTemplateId": "solagree-basic-v1"
+  },
+  {
+    "name": "standard: unknown template",
+    "pageType": "standard",
+    "templateId": "not-a-template",
+    "expectedTemplateId": "solagree-basic-v1"
+  },
+  {
+    "name": "standard: cross-variant template",
+    "pageType": "standard",
+    "templateId": "cdfa-basic-v1",
+    "expectedTemplateId": "solagree-basic-v1"
+  },
+  {
+    "name": "cdfa: compatible template",
+    "pageType": "cdfa",
+    "templateId": "cdfa-basic-v1",
+    "expectedTemplateId": "cdfa-basic-v1"
+  },
+  {
+    "name": "cdfa: missing template",
+    "pageType": "cdfa",
+    "expectedTemplateId": "cdfa-basic-v1"
+  },
+  {
+    "name": "cdfa: unknown template",
+    "pageType": "cdfa",
+    "templateId": "not-a-template",
+    "expectedTemplateId": "cdfa-basic-v1"
+  },
+  {
+    "name": "cdfa: cross-variant template",
+    "pageType": "cdfa",
+    "templateId": "solagree-basic-v1",
+    "expectedTemplateId": "cdfa-basic-v1"
+  }
+]
