@@ -1,10 +1,11 @@
+import type { BrowserMarketingContext } from '~/types/marketing-origin'
 import type { BrowserStorage } from '~/utils/browser-storage'
 import { isRecord } from '~/utils/guards'
 
+export type { BrowserMarketingContext } from '~/types/marketing-origin'
+
 export const MARKETING_ORIGIN_STORAGE_KEY = 'solagree-marketing-origin-v1'
 
-/** Browser-only proof never belongs in links, analytics or provider metadata. */
-export interface BrowserMarketingContext { journeyId: string, proof: string }
 /** Capture response persisted for reuse across browser requests. */
 export interface BrowserMarketingCapture { context: BrowserMarketingContext, expiresAt: string }
 interface PendingSubmission { submissionId: string, context: BrowserMarketingContext }

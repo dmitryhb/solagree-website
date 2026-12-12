@@ -1,4 +1,4 @@
-import type { BrowserMarketingContext } from '~/services/marketing-origin'
+import type { BrowserMarketingContext } from '~/types/marketing-origin'
 import type { AttemptEvent } from '~/utils/analytics-attempt'
 import type { BrowserStorage } from '~/utils/browser-storage'
 
