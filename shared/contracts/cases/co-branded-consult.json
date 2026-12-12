@@ -1,0 +1,252 @@
+{
+  "cases": [
+    {
+      "name": "Attorney request with phone, SMS consent and spouse names",
+      "pageType": "standard",
+      "referralCode": " example-mediation ",
+      "sourceUrl": " https://www.example.test/go/example-mediation ",
+      "formValues": {
+        "firstName": " Jamie ",
+        "lastName": " Parker ",
+        "email": " jamie@example.test ",
+        "phone": " 415-555-0100 ",
+        "smsOptIn": true,
+        "preferredContactMethod": "phone",
+        "spouseFirstName": " Taylor ",
+        "spouseLastName": " Parker "
+      },
+      "expectedPayload": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "spouseFirstName": "Taylor",
+        "spouseLastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": "415-555-0100",
+        "smsOptIn": true,
+        "preferredContactMethod": "phone",
+        "consultType": "initial",
+        "coBrandedPageType": "standard",
+        "referralCode": "example-mediation",
+        "sourceUrl": "https://www.example.test/go/example-mediation",
+        "quizAnswers": []
+      }
+    },
+    {
+      "name": "CDFA request drops spouse fields",
+      "pageType": "cdfa",
+      "referralCode": "example-cdfa",
+      "formValues": {
+        "firstName": " Jamie ",
+        "lastName": " Parker ",
+        "email": " jamie@example.test ",
+        "phone": " 415-555-0100 ",
+        "smsOptIn": true,
+        "preferredContactMethod": "phone",
+        "spouseFirstName": " Taylor ",
+        "spouseLastName": " Parker "
+      },
+      "expectedPayload": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": "415-555-0100",
+        "smsOptIn": true,
+        "preferredContactMethod": "phone",
+        "consultType": "initial",
+        "coBrandedPageType": "cdfa",
+        "referralCode": "example-cdfa",
+        "sourceUrl": null,
+        "quizAnswers": []
+      }
+    },
+    {
+      "name": "CDFA request drops contact preference when phone is blank",
+      "pageType": "cdfa",
+      "referralCode": "example-cdfa",
+      "formValues": {
+        "firstName": " Jamie ",
+        "lastName": " Parker ",
+        "email": " jamie@example.test ",
+        "phone": " ",
+        "smsOptIn": false,
+        "preferredContactMethod": "email",
+        "spouseFirstName": "",
+        "spouseLastName": ""
+      },
+      "expectedPayload": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": null,
+        "smsOptIn": false,
+        "preferredContactMethod": null,
+        "consultType": "initial",
+        "coBrandedPageType": "cdfa",
+        "referralCode": "example-cdfa",
+        "sourceUrl": null,
+        "quizAnswers": []
+      }
+    },
+    {
+      "name": "Attorney request can omit phone while retaining spouse names",
+      "pageType": "standard",
+      "referralCode": "example-mediation",
+      "sourceUrl": "https://www.example.test/go/example-mediation/embed",
+      "formValues": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": "",
+        "smsOptIn": false,
+        "preferredContactMethod": "",
+        "spouseFirstName": "Taylor",
+        "spouseLastName": "Parker"
+      },
+      "expectedPayload": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "spouseFirstName": "Taylor",
+        "spouseLastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": null,
+        "smsOptIn": false,
+        "preferredContactMethod": null,
+        "consultType": "initial",
+        "coBrandedPageType": "standard",
+        "referralCode": "example-mediation",
+        "sourceUrl": "https://www.example.test/go/example-mediation/embed",
+        "quizAnswers": []
+      }
+    },
+    {
+      "name": "CDFA request with email preference and no SMS consent",
+      "pageType": "cdfa",
+      "referralCode": "example-cdfa",
+      "sourceUrl": "https://www.example.test/cdfa/go/example-cdfa",
+      "formValues": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": "(415) 555-0100",
+        "smsOptIn": false,
+        "preferredContactMethod": "email",
+        "spouseFirstName": "",
+        "spouseLastName": ""
+      },
+      "expectedPayload": {
+        "firstName": "Jamie",
+        "lastName": "Parker",
+        "email": "jamie@example.test",
+        "phone": "(415) 555-0100",
+        "smsOptIn": false,
+        "preferredContactMethod": "email",
+        "consultType": "initial",
+        "coBrandedPageType": "cdfa",
+        "referralCode": "example-cdfa",
+        "sourceUrl": "https://www.example.test/cdfa/go/example-cdfa",
+        "quizAnswers": []
+      }
+    },
+    {
+      "name": "Client rejects SMS consent without a phone",
+      "pageType": "standard",
+      "referralCode": "example-mediation",
+      "formValues": {
+        "firstName": " Jamie ",
+        "lastName": " Parker ",
+        "email": " jamie@example.test ",
+        "phone": "",
+        "smsOptIn": true,
+        "preferredContactMethod": "phone",
+        "spouseFirstName": " Taylor ",
+        "spouseLastName": " Parker "
+      },
+      "expectedClientError": "Enter a phone number before opting in to text messages."
+    }
+  ],
+  "invalidPayloads": [
+    {
+      "name": "co-branded request cannot use the attorney consult type",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "consultType": "attorney"
+      },
+      "expectedStatusMessage": "Co-branded pages require the supported consultation request type"
+    },
+    {
+      "name": "blank referral code normalizes to missing attribution",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "referralCode": " "
+      },
+      "expectedStatusMessage": "A referral code is required for a co-branded consult request"
+    },
+    {
+      "name": "SMS consent requires a phone",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "phone": null,
+        "preferredContactMethod": null
+      },
+      "expectedStatusMessage": "A phone number is required when SMS opt-in is selected"
+    },
+    {
+      "name": "text is not a co-branded contact preference",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "preferredContactMethod": "text"
+      },
+      "expectedStatusMessage": "Preferred contact method must be email or phone for a co-branded consult request"
+    },
+    {
+      "name": "email preference still requires a phone",
+      "baseCase": "CDFA request drops spouse fields",
+      "payloadOverrides": {
+        "phone": null,
+        "smsOptIn": false,
+        "preferredContactMethod": "email"
+      },
+      "expectedStatusMessage": "A phone number is required when a preferred contact method is selected"
+    },
+    {
+      "name": "Attorney request is missing a spouse first name",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "spouseFirstName": null
+      },
+      "expectedStatusMessage": "Spouse first name is required"
+    },
+    {
+      "name": "Attorney request is missing a spouse last name",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "spouseLastName": null
+      },
+      "expectedStatusMessage": "Spouse last name is required"
+    },
+    {
+      "name": "blank Attorney spouse first name fails required field normalization",
+      "baseCase": "Attorney request with phone, SMS consent and spouse names",
+      "payloadOverrides": {
+        "spouseFirstName": " "
+      },
+      "expectedStatusMessage": "Spouse first name must be between 1 and 60 characters"
+    },
+    {
+      "name": "CDFA request cannot include even a spouse first name",
+      "baseCase": "CDFA request drops spouse fields",
+      "payloadOverrides": {
+        "spouseFirstName": "Taylor"
+      },
+      "expectedStatusMessage": "Spouse names are not accepted for the CDFA co-branded form"
+    },
+    {
+      "name": "CDFA request cannot include even a spouse last name",
+      "baseCase": "CDFA request drops spouse fields",
+      "payloadOverrides": {
+        "spouseLastName": "Parker"
+      },
+      "expectedStatusMessage": "Spouse names are not accepted for the CDFA co-branded form"
+    }
+  ]
+}
