@@ -7,7 +7,8 @@ const route = useRoute()
 const slug = computed(() => String(route.params.slug || '').trim())
 
 await navigateTo({
-  path: `/meet/${encodeURIComponent(slug.value)}`
+  path: `/meet/${encodeURIComponent(slug.value)}`,
+  query: route.query
 }, {
   redirectCode: 301
 })

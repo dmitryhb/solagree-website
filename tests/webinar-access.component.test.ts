@@ -25,6 +25,7 @@ const recordedWebinar: WebinarCatalogItem = {
 
 const route = reactive({ params: { id: 'event-1' }, fullPath: '/webinars/event-1' })
 const config = { public: { portalApiBaseUrl: 'https://portal.example.test/' } }
+const useHead = vi.fn()
 
 // Minimal Nuxt stand-in: resolves once the loader settles so the page's top-level await completes.
 const useAsyncData = vi.fn(async (_key: () => string, loader: () => Promise<unknown>, _options: { server: boolean }) => {
@@ -40,7 +41,7 @@ Object.assign(globalThis, {
   useRoute: () => route,
   useRuntimeConfig: () => config,
   useSolagreeSeo: vi.fn(),
-  useHead: vi.fn(),
+  useHead,
   useAsyncData
 })
 
@@ -60,8 +61,7 @@ const mountPage = async (attachTo?: HTMLElement) => {
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         SiteFooter: { template: '<footer />' },
-        WatchWebinarForm: { name: 'WatchWebinarForm', template: '<form data-test="watch-form" />' },
-        WebinarVideoFrame: { props: ['videoSrc', 'videoTitle'], template: '<iframe data-test="frame" :src="videoSrc" />' }
+        WatchWebinarForm: { name: 'WatchWebinarForm', template: '<form data-test="watch-form" />' }
       }
     }
   })
@@ -72,7 +72,7 @@ const navigateToHash = (hash: string) => {
   window.history.replaceState(null, '', `/webinars/event-1${hash}`)
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
-const frameSrc = (wrapper: Awaited<ReturnType<typeof mountPage>>) => wrapper.find('[data-test="frame"]').attributes('src')
+const frameSrc = (wrapper: Awaited<ReturnType<typeof mountPage>>) => wrapper.get('iframe').attributes('src')
 const recoveryMessage = (wrapper: Awaited<ReturnType<typeof mountPage>>) => wrapper.find('[role="status"]').text()
 
 beforeEach(() => {
@@ -80,6 +80,7 @@ beforeEach(() => {
   route.fullPath = '/webinars/event-1'
   resolveWebinarAccess.mockReset()
   useAsyncData.mockClear()
+  useHead.mockClear()
   window.history.replaceState(null, '', '/webinars/event-1')
 })
 afterEach(() => { vi.restoreAllMocks() })
@@ -93,6 +94,7 @@ describe('webinar page fragment access', () => {
     expect(key()).toBe('public-webinar-event-1')
     expect(options).toEqual({ server: false })
     expect(resolveWebinarAccess).not.toHaveBeenCalled()
+    expect(wrapper.find('iframe').exists()).toBe(false)
     expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(true)
     expect(window.location.hash).toBe('#section')
     wrapper.unmount()
@@ -108,6 +110,8 @@ describe('webinar page fragment access', () => {
     expect(window.location.search).toBe('?source=email')
     expect(resolveWebinarAccess).toHaveBeenCalledWith('event-1', 'opaque-token', expect.objectContaining({ portalApiBaseUrl: 'https://portal.example.test/' }))
     expect(frameSrc(wrapper)).toBe('https://portal.example.test/api/public/webinars/event-1/recording?token=opaque-token')
+    expect(wrapper.get('iframe').attributes('referrerpolicy')).toBe('no-referrer')
+    expect(useHead).toHaveBeenCalledWith({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
     expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -123,6 +127,7 @@ describe('webinar page fragment access', () => {
       await flushPromises()
 
       expect(frameSrc(wrapper)).toBe(recordingUrl)
+      expect(wrapper.get('iframe').attributes('referrerpolicy')).toBe('no-referrer')
       expect(document.activeElement).toBe(wrapper.get('[aria-label="Webinar recording"]').element)
       expect(wrapper.find(`a[href="${recordingUrl}"]`).exists()).toBe(false)
       await wrapper.get('button.recording-fallback').trigger('click')
@@ -130,7 +135,7 @@ describe('webinar page fragment access', () => {
 
       route.params.id = 'event-2'
       await nextTick()
-      expect(wrapper.find('[data-test="frame"]').exists()).toBe(false)
+      expect(wrapper.find('iframe').exists()).toBe(false)
       expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(true)
     } finally {
       wrapper.unmount()
@@ -142,7 +147,7 @@ describe('webinar page fragment access', () => {
     resolveWebinarAccess.mockRejectedValue({ statusCode: 410 })
     const wrapper = await mountPage()
     expect(recoveryMessage(wrapper)).toBe('This access link has expired. Submit the form below to request another viewing link.')
-    expect(wrapper.find('[data-test="frame"]').exists()).toBe(false)
+    expect(wrapper.find('iframe').exists()).toBe(false)
     expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -207,7 +212,7 @@ describe('webinar page fragment access', () => {
     await nextTick()
     pending.resolve(accessFor('one'))
     await flushPromises()
-    expect(wrapper.find('[data-test="frame"]').exists()).toBe(false)
+    expect(wrapper.find('iframe').exists()).toBe(false)
     wrapper.unmount()
   })
 

@@ -9,7 +9,8 @@ useSolagreeSeo({
   description:
     'Watch Solagree’s CDFA and advisor partnership webinar and learn how professionals can help couples resolve divorce more efficiently.',
   path: '/webinar/cdfa/view',
-  image: cdfaWebinarImage
+  image: cdfaWebinarImage,
+  noIndex: true
 })
 </script>
 

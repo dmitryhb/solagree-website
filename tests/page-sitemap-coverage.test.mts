@@ -27,7 +27,9 @@ const sitemapExclusions = {
   '/quiz/embed': 'Embed host',
   '/review/foundation': 'Internal preview',
   '/review/quiz': 'Internal preview',
-  '/review/quiz-embed': 'Internal preview'
+  '/review/quiz-embed': 'Internal preview',
+  '/webinar/cdfa/view': 'Unlisted legacy webinar view',
+  '/webinar/view': 'Unlisted legacy webinar view'
 }
 
 const collectStaticPaths = (pages: readonly NuxtPage[], parent = ''): string[] => pages.flatMap((page) => {

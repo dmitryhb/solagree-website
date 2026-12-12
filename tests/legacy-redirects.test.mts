@@ -60,15 +60,17 @@ test('redirects category, author, and tag slugs in both layers', () => {
   }
 })
 
-test('retains explicit server-only and regex redirect ownership', () => {
+test('retains the server-only sitemap redirect', () => {
   assert.equal(findLegacyRedirectTarget('/site-map'), undefined)
   assert.equal(findLegacyRedirectTarget('/site-map/'), undefined)
   assert.match(nginxConfig, /location = \/site-map \{ return 301 "\/sitemap\.xml"; \}/)
   assert.match(nginxConfig, /location = \/site-map\/ \{ return 301 "\/sitemap\.xml"; \}/)
+})
 
-  assert.match(nginxConfig, /location ~ \^\/c\/\(\.\*\)\$ \{ return 301 "\/meet\/\$1"; \}/)
-  const clientRedirectPage = readFileSync(resolve(process.cwd(), 'app/pages/c/[slug]/index.vue'), 'utf8')
-  assert.match(clientRedirectPage, /path: `\/meet\/\$\{encodeURIComponent\(slug\.value\)\}`/)
+test('keeps normalized consult aliases in nginx and forwards the query once', () => {
+  assert.equal(findLegacyRedirectTarget('/c/intake-slug'), undefined)
+  assert.equal(findLegacyRedirectTarget('/c/intake-slug/thank-you'), undefined)
+  assert.match(nginxConfig, /location ~ \^\/c\/\(\.\*\)\$ \{ return 301 "\/meet\/\$1\$is_args\$args"; \}/)
 })
 
 test('does not create redirect loops for canonical destinations', () => {

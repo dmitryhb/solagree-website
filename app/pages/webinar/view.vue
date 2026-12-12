@@ -7,7 +7,8 @@ useSolagreeSeo({
   description:
     'Watch Solagree’s attorney partnership webinar and learn how professionals can help couples resolve divorce more efficiently.',
   path: '/webinar/view',
-  image: '/images/video-placeholder.webp'
+  image: '/images/video-placeholder.webp',
+  noIndex: true
 })
 </script>
 

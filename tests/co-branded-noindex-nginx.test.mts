@@ -238,12 +238,19 @@ http {
       ['/privacy-policy', '/legal/privacy-policy'],
       ['/category/guides', '/faq'],
       ['/c/intake-slug', '/meet/intake-slug'],
+      ['/c/intake-slug?ref=a', '/meet/intake-slug?ref=a'],
+      ['/c/intake-slug/thank-you', '/meet/intake-slug/thank-you'],
+      ['/%63//intake-slug/thank-you?ref=a%26b&ref=c%23d&empty=&flag', '/meet/intake-slug/thank-you?ref=a%26b&ref=c%23d&empty=&flag'],
       ['/site-map', '/sitemap.xml'],
       ['/site-map/?source=legacy', '/sitemap.xml']
     ]) {
       const response = await fetch(`${baseUrl}${path}`, { headers: { authorization }, redirect: 'manual' })
       assert.equal(response.status, 301, `${path} must preserve its HTTP redirect`)
-      assert.equal(new URL(response.headers.get('location') ?? '', baseUrl).pathname, target)
+      const locationHeader = response.headers.get('location')
+      assert.ok(locationHeader, `${path} must return a Location header`)
+      const location = new URL(locationHeader, baseUrl)
+      assert.equal(location.hostname, new URL(baseUrl).hostname, `${path} must redirect on the same host`)
+      assert.equal(location.href, `${location.origin}${target}`, `${path} must preserve its redirect target`)
       assert.equal(response.headers.get('x-robots-tag'), null, `${path} must not acquire intake noindex`)
     }
 

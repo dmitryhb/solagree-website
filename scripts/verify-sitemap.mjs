@@ -54,7 +54,8 @@ if (openUrls !== closeUrls || openUrls !== locs.length) {
   failure(`${SITEMAP_PATH} has malformed url entries: ${openUrls} <url>, ${closeUrls} </url>, ${locs.length} <loc>.`)
 }
 
-const origins = new Set(locs.map(loc => new URL(loc).origin))
+const urls = locs.map(loc => new URL(loc))
+const origins = new Set(urls.map(url => url.origin))
 
 if (origins.size !== 1) {
   failure(`${SITEMAP_PATH} mixes multiple origins: ${[...origins].join(', ')}.`)
@@ -65,6 +66,12 @@ const expectedSiteUrl = process.env.NUXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/,
 
 if (expectedSiteUrl && origin !== new URL(expectedSiteUrl).origin) {
   failure(`${SITEMAP_PATH} uses origin ${origin} but NUXT_PUBLIC_SITE_URL expects ${new URL(expectedSiteUrl).origin}.`)
+}
+
+const legacyWebinarView = urls.find(url => /^\/webinar\/(?:cdfa\/)?view\/*$/.test(url.pathname))
+
+if (legacyWebinarView) {
+  failure(`${SITEMAP_PATH} contains forbidden legacy webinar view ${legacyWebinarView.pathname}.`)
 }
 
 console.log(`Sitemap verification passed: ${SITEMAP_PATH} (${locs.length} URLs, origin ${origin})`)

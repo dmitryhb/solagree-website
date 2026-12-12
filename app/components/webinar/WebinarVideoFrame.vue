@@ -6,13 +6,15 @@ interface WebinarVideoFrameProps {
   videoTitle?: string
   imageSrc?: string
   imageAlt?: string
+  referrerPolicy?: 'strict-origin-when-cross-origin' | 'no-referrer'
 }
 
 withDefaults(defineProps<WebinarVideoFrameProps>(), {
   videoSrc: solagreeVimeoVideos.about.src,
   videoTitle: solagreeVimeoVideos.about.title,
   imageSrc: '/images/video-placeholder.webp',
-  imageAlt: 'Solagree webinar video preview.'
+  imageAlt: 'Solagree webinar video preview.',
+  referrerPolicy: 'strict-origin-when-cross-origin'
 })
 </script>
 
@@ -27,7 +29,7 @@ withDefaults(defineProps<WebinarVideoFrameProps>(), {
       height="720"
       frameborder="0"
       allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-      referrerpolicy="no-referrer"
+      :referrerpolicy="referrerPolicy"
       allowfullscreen
     />
     <img

@@ -17,6 +17,7 @@ const NON_INDEXABLE_PATH_PATTERNS: Array<readonly [string, RegExp]> = [
   ['consult booking flows', /^\/book-(a-solagree|an-attorney)-consult(\/|$)/],
   ['meeting short links', /^\/meet(\/|$)/],
   ['webinar event details', /^\/webinars\//],
+  ['legacy webinar views', /^\/webinar\/(?:cdfa\/)?view$/],
   ['external news details', /^\/news\//]
 ]
 
@@ -111,8 +112,6 @@ describe('Sitemap route list', () => {
       '/quiz',
       '/webinar',
       '/webinar/cdfa',
-      '/webinar/view',
-      '/webinar/cdfa/view',
       '/attorneys',
       '/cdfa',
       '/attorney-application',
@@ -157,7 +156,7 @@ describe('Sitemap route list', () => {
     expect(renderedPaths).not.toContain('/site-map')
   })
 
-  it('contains no non-indexable dynamic routes', () => {
+  it('contains no non-indexable routes', () => {
     const xml = renderSitemapXml(sitemapRoutes, SITE_URL)
     const locs = getSitemapLocs(xml)
     const paths = sitemapRoutes.map(route => route.path)
