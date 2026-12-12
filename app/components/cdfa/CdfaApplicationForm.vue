@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchEffect } from 'vue'
-import FormCheckboxField from '~/components/form/FormCheckboxField.vue'
+import ApplicationCommonFields from '~/components/application/ApplicationCommonFields.vue'
 import { useProfessionalTerms } from '~/composables/useProfessionalTerms'
 import {
   cdfaCertificationStatusOptions,
@@ -45,157 +45,94 @@ watchEffect(() => {
       :aria-busy="submitting"
       @submit.prevent="handleSubmit"
     >
-      <ApplicationTextField
-        id="cdfa-name"
-        v-model="form.name"
-        label="Name"
-        name="name"
-        autocomplete="name"
-        required
-      />
-
-      <ApplicationTextField
-        id="cdfa-company"
-        v-model="form.company"
-        label="Company"
-        name="company"
-        autocomplete="organization"
-        required
-      />
-
-      <ApplicationTextField
-        id="cdfa-email"
-        v-model="form.email"
-        label="Email"
-        name="email"
-        type="email"
-        autocomplete="email"
-        placeholder="hello@example.com..."
-        required
-      />
-
-      <ApplicationTextField
-        id="cdfa-phone"
-        v-model="form.phone"
-        label="Phone Number"
-        name="phone"
-        type="tel"
-        autocomplete="tel-national"
-        inputmode="tel"
-        :pattern="US_PHONE_PATTERN"
-        :title="US_PHONE_TITLE"
-        placeholder="415-555-1234..."
-        required
-      />
-
-      <ApplicationTextField
-        id="cdfa-address"
-        v-model="form.address"
-        label="Address"
-        name="address"
-        autocomplete="street-address"
-        multiline
-        required
-      />
-
-      <ApplicationSelectField
-        id="cdfa-certification-status"
-        v-model="form.certificationStatus"
-        label="Are you a Certified Divorce Financial Analyst (CDFA®)?"
-        name="certificationStatus"
-        :options="cdfaCertificationStatusOptions"
-        required
-      />
-
-      <ApplicationTextField
-        id="cdfa-certification-number"
-        v-model="form.certificationNumber"
-        label="CDFA® Certification Number"
-        name="certificationNumber"
-      />
-
-      <ApplicationSelectField
-        id="cdfa-client-experience"
-        v-model="form.clientExperience"
-        label="How many years have you been working with divorcing clients?"
-        name="clientExperience"
-        :options="cdfaClientExperienceOptions"
-        required
-      />
-
-      <ApplicationTextField
-        id="cdfa-service-area"
-        v-model="form.serviceArea"
-        label="What geographic area do you primarily serve?"
-        name="serviceArea"
-        placeholder="e.g., &quot;San Francisco Bay Area&quot; or &quot;Remote/National&quot;"
-        described-by="cdfa-service-area-hint"
-        required
-      />
-      <p
-        id="cdfa-service-area-hint"
-        class="form-field__hint"
+      <ApplicationCommonFields
+        v-model:name="form.name"
+        v-model:company="form.company"
+        v-model:email="form.email"
+        v-model:phone="form.phone"
+        v-model:address="form.address"
+        v-model:sms-opt-in="form.smsOptIn"
+        v-model:terms-accepted="form.termsAccepted"
+        id-prefix="cdfa"
+        :phone-pattern="US_PHONE_PATTERN"
+        :phone-title="US_PHONE_TITLE"
+        phone-placeholder="415-555-1234..."
+        autocomplete-phone="tel-national"
+        :terms="terms"
       >
-        CDFAs can work remotely nationwide, but we match based on client preference
-      </p>
+        <ApplicationSelectField
+          id="cdfa-certification-status"
+          v-model="form.certificationStatus"
+          label="Are you a Certified Divorce Financial Analyst (CDFA®)?"
+          name="certificationStatus"
+          :options="cdfaCertificationStatusOptions"
+          required
+        />
 
-      <CdfaApplicationSpecializationsFieldset
-        v-model="form.specializations"
-        :has-error="hasSpecializationError"
-      />
+        <ApplicationTextField
+          id="cdfa-certification-number"
+          v-model="form.certificationNumber"
+          label="CDFA® Certification Number"
+          name="certificationNumber"
+        />
 
-      <ApplicationTextField
-        id="cdfa-adr-networks"
-        v-model="form.adrNetworks"
-        label="Have you participated in other ADR family law networks or organizations?"
-        name="adrNetworks"
-        placeholder="If so, please list them here..."
-        multiline
-      />
+        <ApplicationSelectField
+          id="cdfa-client-experience"
+          v-model="form.clientExperience"
+          label="How many years have you been working with divorcing clients?"
+          name="clientExperience"
+          :options="cdfaClientExperienceOptions"
+          required
+        />
 
-      <ApplicationSelectField
-        id="cdfa-client-source"
-        v-model="form.clientSource"
-        label="Do you currently have divorcing clients you'd like to bring into the Solagree process?"
-        name="clientSource"
-        :options="cdfaClientSourceOptions"
-        required
-      />
-
-      <ApplicationSelectField
-        id="cdfa-consultation-interest"
-        v-model="form.consultationInterest"
-        label="Are you interested in taking 30-45 min fee ($50) pre-enrollment consultation calls as a CDFA® advisor?"
-        name="consultationInterest"
-        :options="cdfaConsultationInterestOptions"
-        required
-      />
-
-      <FormSmsOptInField
-        id="cdfa-sms-opt-in"
-        v-model="form.smsOptIn"
-      />
-
-      <FormCheckboxField
-        v-model="form.termsAccepted"
-        name="termsAccepted"
-        :disabled="!terms?.available"
-        required
-      >
-        I have read and agree to the
-        <a
-          v-if="terms?.current"
-          :href="terms.current.url"
-          target="_blank"
-          rel="noopener noreferrer"
+        <ApplicationTextField
+          id="cdfa-service-area"
+          v-model="form.serviceArea"
+          label="What geographic area do you primarily serve?"
+          name="serviceArea"
+          placeholder="e.g., &quot;San Francisco Bay Area&quot; or &quot;Remote/National&quot;"
+          described-by="cdfa-service-area-hint"
+          required
+        />
+        <p
+          id="cdfa-service-area-hint"
+          class="form-field__hint"
         >
-          Partner Terms (version {{ terms.current.version }})
-        </a><span v-else>Partner Terms</span>.
-      </FormCheckboxField>
+          CDFAs can work remotely nationwide, but we match based on client preference
+        </p>
 
-      <p v-if="!terms?.available" class="form-field__hint" role="status">
-        Applications are temporarily unavailable until the approved terms are published.
-      </p>
+        <CdfaApplicationSpecializationsFieldset
+          v-model="form.specializations"
+          :has-error="hasSpecializationError"
+        />
+
+        <ApplicationTextField
+          id="cdfa-adr-networks"
+          v-model="form.adrNetworks"
+          label="Have you participated in other ADR family law networks or organizations?"
+          name="adrNetworks"
+          placeholder="If so, please list them here..."
+          multiline
+        />
+
+        <ApplicationSelectField
+          id="cdfa-client-source"
+          v-model="form.clientSource"
+          label="Do you currently have divorcing clients you'd like to bring into the Solagree process?"
+          name="clientSource"
+          :options="cdfaClientSourceOptions"
+          required
+        />
+
+        <ApplicationSelectField
+          id="cdfa-consultation-interest"
+          v-model="form.consultationInterest"
+          label="Are you interested in taking 30-45 min fee ($50) pre-enrollment consultation calls as a CDFA® advisor?"
+          name="consultationInterest"
+          :options="cdfaConsultationInterestOptions"
+          required
+        />
+      </ApplicationCommonFields>
 
       <SiteFormSubmit
         label="SEND"

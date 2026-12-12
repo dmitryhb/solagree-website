@@ -5,9 +5,7 @@ import {
   getAttorneyApplicationSubmissionErrorMessage,
   submitAttorneyApplication
 } from '~/services/attorney-application-api'
-import { refreshTermsAfterVersionConflict } from '~/utils/professional-terms'
-import { usePortalFormSubmissionOptions } from '~/composables/usePortalFormSubmissionOptions'
-import { focusPageDestination } from '~/utils/focus-destination'
+import { useProfessionalApplicationForm } from '~/composables/useProfessionalApplicationForm'
 import {
   focusFirstNativeInvalidControl,
   validateNativeForm
@@ -41,8 +39,6 @@ export const useAttorneyApplicationForm = (
   options: { refreshTerms?: () => Promise<void> } = {}
 ): UseAttorneyApplicationFormReturn => {
   const currentYear = new Date().getFullYear()
-  const portalSubmissionOptions = usePortalFormSubmissionOptions()
-  const { trackEvent } = useGoogleAnalytics()
   const formEl = ref<HTMLFormElement | null>(null)
   const hasAttemptedSubmit = ref(false)
   let nextLicenseRowId = 0
@@ -121,7 +117,7 @@ export const useAttorneyApplicationForm = (
     formEl.value?.querySelector<HTMLInputElement>('input[name="barStates"]')?.focus()
   }
 
-  const submission = useApplicationSubmission<AttorneyApplicationFormState, Awaited<ReturnType<typeof submitAttorneyApplication>>>({
+  const submission = useProfessionalApplicationForm({
     validate: async () => {
       hasAttemptedSubmit.value = true
 
@@ -141,23 +137,14 @@ export const useAttorneyApplicationForm = (
       return true
     },
     getFormState: createSubmissionState,
-    submit: async (formState) => {
-      try {
-        return await submitAttorneyApplication(formState, { ...portalSubmissionOptions })
-      } catch (error) {
-        await refreshTermsAfterVersionConflict(error, options.refreshTerms, () => { form.termsAccepted = false })
-        throw error
-      }
+    submit: submitAttorneyApplication,
+    analytics: {
+      partner_type: 'attorney',
+      source: 'attorney_application_form'
     },
-    onSuccess: async () => {
-      trackEvent('partner_application_submitted', {
-        partner_type: 'attorney',
-        source: 'attorney_application_form'
-      })
-
-      await navigateTo('/attorney-application/sent')
-      await focusPageDestination()
-    },
+    successRoute: '/attorney-application/sent',
+    refreshTerms: options.refreshTerms,
+    resetTermsAcceptance: () => { form.termsAccepted = false },
     getErrorMessage: getAttorneyApplicationSubmissionErrorMessage
   })
 
