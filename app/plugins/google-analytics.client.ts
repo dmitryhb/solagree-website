@@ -1,23 +1,66 @@
-export default defineNuxtPlugin(() => {
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
+
+export default defineNuxtPlugin((nuxtApp) => {
+  const { isEnabled, trackPageView } = useGoogleAnalytics()
+
+  if (!isEnabled()) {
+    return
+  }
+
   const router = useRouter()
-  const { trackPageView } = useGoogleAnalytics()
+  let pendingRoute: RouteLocationNormalizedLoaded | undefined
+  let readyRoute: RouteLocationNormalizedLoaded | undefined
+
+  const headEntry = useHead({}, {
+    onRendered() {
+      if (!pendingRoute || pendingRoute !== readyRoute || pendingRoute !== router.currentRoute.value) {
+        return
+      }
+
+      const { fullPath } = pendingRoute
+      pendingRoute = undefined
+      nuxtApp.runWithContext(() => trackPageView(fullPath, document.title))
+    }
+  })
+
+  const onPageReady = (route: RouteLocationNormalizedLoaded) => {
+    readyRoute = route
+
+    if (pendingRoute === route) {
+      // Request a head render even when the new URL has the same head entries.
+      headEntry.patch({})
+    }
+  }
+
+  nuxtApp.hook('app:suspense:resolve', () => onPageReady(router.currentRoute.value))
+  nuxtApp.hook('page:finish', (page) => {
+    const route = router.currentRoute.value
+
+    if (!nuxtApp.isHydrating && page && page.type === route.matched.at(-1)?.components?.default) {
+      onPageReady(route)
+    }
+  })
+
+  watch(useError(), (error) => {
+    if (error && !nuxtApp.isHydrating) {
+      onPageReady(router.currentRoute.value)
+    }
+  }, { flush: 'post' })
 
   router.afterEach(async (to, _from, failure) => {
     if (failure) {
       return
     }
 
-    // Unhead flushes the document title after Nuxt finishes the page lifecycle.
-    // The next frame observes that rendered title before the analytics event.
-    await nextTick()
-    await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
+    pendingRoute = to
 
-    // A later navigation can settle before this callback reaches the next frame.
-    // Its page view owns the rendered title, so the superseded route must not emit.
-    if (router.currentRoute.value.fullPath !== to.fullPath) {
-      return
+    // NuxtPage reuses the rendered page for query, fragment and trailing-slash changes.
+    if (readyRoute && to.path.replace(/\/+$/, '') === readyRoute.path.replace(/\/+$/, '')) {
+      await nextTick()
+
+      if (pendingRoute === to && router.currentRoute.value === to) {
+        onPageReady(to)
+      }
     }
-
-    trackPageView(to.fullPath, document.title)
   })
 })
