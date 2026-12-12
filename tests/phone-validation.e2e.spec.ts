@@ -20,7 +20,7 @@ const hasRouteCaptureBody = (request: Request, referralCode: string | null): boo
     const { context } = body
     return context === null || (
       isRecord(context) && Object.keys(context).length === 2 &&
-      typeof context.journeyId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(context.journeyId) &&
+      typeof context.journeyId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(context.journeyId) &&
       typeof context.proof === 'string' && /^[a-f0-9]{64}$/.test(context.proof)
     )
   } catch {
