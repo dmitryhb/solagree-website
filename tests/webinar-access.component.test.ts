@@ -26,20 +26,22 @@ const recordedWebinar: WebinarCatalogItem = {
 const route = reactive({ params: { id: 'event-1' }, fullPath: '/webinars/event-1' })
 const config = { public: { portalApiBaseUrl: 'https://portal.example.test/' } }
 
+// Minimal Nuxt stand-in: resolves once the loader settles so the page's top-level await completes.
+const useAsyncData = vi.fn(async (_key: () => string, loader: () => Promise<unknown>, _options: { server: boolean }) => {
+  const data = ref<unknown>(null)
+  const error = ref<unknown>(null)
+  const status = ref('pending')
+  try { data.value = await loader(); status.value = 'success' } catch (caught) { error.value = caught; status.value = 'error' }
+  return { data, error, status, refresh: vi.fn() }
+})
+
 Object.assign(globalThis, {
   ...Vue,
   useRoute: () => route,
   useRuntimeConfig: () => config,
   useSolagreeSeo: vi.fn(),
   useHead: vi.fn(),
-  // Minimal Nuxt stand-in: resolves once the loader settles so the page's top-level await completes.
-  useAsyncData: async (_key: unknown, loader: () => Promise<unknown>) => {
-    const data = ref<unknown>(null)
-    const error = ref<unknown>(null)
-    const status = ref('pending')
-    try { data.value = await loader(); status.value = 'success' } catch (caught) { error.value = caught; status.value = 'error' }
-    return { data, error, status, refresh: vi.fn() }
-  }
+  useAsyncData
 })
 
 const deferred = <T>() => {
@@ -50,14 +52,15 @@ const deferred = <T>() => {
 }
 const accessFor = (token: string) => ({ ok: true, accessPath: `/api/public/webinars/event-1/recording?token=${token}`, expiresAt: '2026-12-01T00:00:00Z' })
 
-const mountPage = async () => {
+const mountPage = async (attachTo?: HTMLElement) => {
   const { default: WebinarPage } = await import('../app/pages/webinars/[id].vue')
   const wrapper = mount(defineComponent({ render: () => h(Suspense, null, { default: () => h(WebinarPage) }) }), {
+    attachTo,
     global: {
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         SiteFooter: { template: '<footer />' },
-        WatchWebinarForm: { template: '<form data-test="watch-form" />' },
+        WatchWebinarForm: { name: 'WatchWebinarForm', template: '<form data-test="watch-form" />' },
         WebinarVideoFrame: { props: ['videoSrc', 'videoTitle'], template: '<iframe data-test="frame" :src="videoSrc" />' }
       }
     }
@@ -76,6 +79,7 @@ beforeEach(() => {
   route.params.id = 'event-1'
   route.fullPath = '/webinars/event-1'
   resolveWebinarAccess.mockReset()
+  useAsyncData.mockClear()
   window.history.replaceState(null, '', '/webinars/event-1')
 })
 afterEach(() => { vi.restoreAllMocks() })
@@ -84,6 +88,10 @@ describe('webinar page fragment access', () => {
   it('shows the unlock form and does not call the portal when there is no fragment token', async () => {
     window.history.replaceState(null, '', '/webinars/event-1#section')
     const wrapper = await mountPage()
+    expect(useAsyncData).toHaveBeenCalledTimes(1)
+    const [key, , options] = useAsyncData.mock.calls[0]!
+    expect(key()).toBe('public-webinar-event-1')
+    expect(options).toEqual({ server: false })
     expect(resolveWebinarAccess).not.toHaveBeenCalled()
     expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(true)
     expect(window.location.hash).toBe('#section')
@@ -102,6 +110,31 @@ describe('webinar page fragment access', () => {
     expect(frameSrc(wrapper)).toBe('https://portal.example.test/api/public/webinars/event-1/recording?token=opaque-token')
     expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('focuses the recording after form unlock and opens its fallback without exposing an anchor', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const wrapper = await mountPage(document.body)
+    try {
+      const accessPath = accessFor('form-token').accessPath
+      const recordingUrl = 'https://portal.example.test/api/public/webinars/event-1/recording?token=form-token'
+
+      wrapper.getComponent({ name: 'WatchWebinarForm' }).vm.$emit('unlocked', accessPath)
+      await flushPromises()
+
+      expect(frameSrc(wrapper)).toBe(recordingUrl)
+      expect(document.activeElement).toBe(wrapper.get('[aria-label="Webinar recording"]').element)
+      expect(wrapper.find(`a[href="${recordingUrl}"]`).exists()).toBe(false)
+      await wrapper.get('button.recording-fallback').trigger('click')
+      expect(open).toHaveBeenCalledWith(recordingUrl, '_blank', 'noopener,noreferrer')
+
+      route.params.id = 'event-2'
+      await nextTick()
+      expect(wrapper.find('[data-test="frame"]').exists()).toBe(false)
+      expect(wrapper.find('[data-test="watch-form"]').exists()).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('shows the expired-link text for a 410 response and keeps the form', async () => {
