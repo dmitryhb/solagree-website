@@ -68,6 +68,11 @@ describe('normalizeCoBrandedImageUrl', () => {
 })
 
 describe('normalizeCoBrandedPageConfig', () => {
+  it('keeps the existing default configuration for an array payload', () => {
+    expect(normalizeCoBrandedPageConfig([], 'partner', PORTAL_BASE_URL))
+      .toEqual(normalizeCoBrandedPageConfig({}, 'partner', PORTAL_BASE_URL))
+  })
+
   it('keeps a portal-hosted HTTPS logo from either payload field', () => {
     const direct = normalizeCoBrandedPageConfig(
       { logoUrl: 'https://portal.solagree.test/uploads/a.png' },
