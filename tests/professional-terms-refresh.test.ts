@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { getPortalErrorStatusCode } from '../app/services/portal-api'
 import { refreshTermsAfterVersionConflict } from '../app/utils/professional-terms'
 
 describe('terms refresh after an application version conflict', () => {
@@ -18,5 +19,12 @@ describe('terms refresh after an application version conflict', () => {
     await refreshTermsAfterVersionConflict({ statusCode: 500 }, refresh, clear)
     expect(refresh).not.toHaveBeenCalled()
     expect(clear).not.toHaveBeenCalled()
+  })
+
+  it('reads numeric HTTP statuses without coercing other error shapes', () => {
+    expect(getPortalErrorStatusCode(Object.assign(new Error(), { statusCode: 409 }))).toBe(409)
+    expect(getPortalErrorStatusCode({ statusCode: '409' })).toBeNull()
+    expect(getPortalErrorStatusCode(new Error())).toBeNull()
+    expect(getPortalErrorStatusCode(null)).toBeNull()
   })
 })
