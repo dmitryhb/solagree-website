@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
-import { globSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
+import { build, loadNuxt } from 'nuxt'
+import type { NuxtPage } from 'nuxt/schema'
 
-const pagesDir = fileURLToPath(new URL('../app/pages/', import.meta.url))
+const rootDir = fileURLToPath(new URL('../', import.meta.url))
 const jiti = createJiti(import.meta.url, {
   alias: { '#shared': fileURLToPath(new URL('../shared/', import.meta.url)) }
 })
@@ -26,20 +30,37 @@ const sitemapExclusions = {
   '/review/quiz-embed': 'Internal preview'
 }
 
-const getStaticPagePaths = (): Set<string> => {
-  const paths = new Set<string>()
-  for (const file of globSync('**/*.{vue,js,mjs,cjs,jsx,ts,mts,cts,tsx}', { cwd: pagesDir })) {
-    const segments = file.replace(/(?:\.(?:client|server))?\.[^.]+$/, '').split(/[\\/]/)
-      .filter(segment => !/^\(.+\)$/.test(segment))
-    if (segments.some(segment => segment.includes('['))) continue
-    if (segments.at(-1) === 'index') segments.pop()
-    paths.add(`/${segments.join('/')}`)
+const collectStaticPaths = (pages: readonly NuxtPage[], parent = ''): string[] => pages.flatMap((page) => {
+  const fullPath = page.path.startsWith('/') ? page.path : `${parent}/${page.path}`
+  const path = fullPath.replace(/\/$/, '') || '/'
+  const hasPageFile = page.file || page.components
+  const current = hasPageFile && !path.includes(':') ? [path] : []
+  return [...current, ...collectStaticPaths(page.children ?? [], path === '/' ? '' : path)]
+})
+
+const getStaticPagePaths = async (): Promise<Set<string>> => {
+  const buildDir = await mkdtemp(join(tmpdir(), 'sitemap-coverage-'))
+  try {
+    const nuxt = await loadNuxt({
+      cwd: rootDir,
+      overrides: { buildDir, _prepare: true, dev: false, devtools: { enabled: false }, telemetry: false }
+    })
+    try {
+      // Prepare resolves file-based routes and definePageMeta without bundling or prerendering.
+      await build(nuxt)
+      const pages = nuxt.apps.default?.pages
+      assert.ok(pages?.length, 'Nuxt did not resolve any pages')
+      return new Set(collectStaticPaths(pages))
+    } finally {
+      await nuxt.close()
+    }
+  } finally {
+    await rm(buildDir, { recursive: true, force: true })
   }
-  return paths
 }
 
-test('every static file-based page is included in the sitemap or explicitly excluded', () => {
-  const staticPaths = getStaticPagePaths()
+test('every static file-based page is included in the sitemap or explicitly excluded', async () => {
+  const staticPaths = await getStaticPagePaths()
   const indexedPaths = new Set(sitemapRoutes.map(({ path }) => path))
   const excludedPaths = Object.keys(sitemapExclusions)
   const unclassifiedPaths = [...staticPaths].filter(path => !indexedPaths.has(path) && !Object.hasOwn(sitemapExclusions, path))
