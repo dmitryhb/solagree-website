@@ -91,6 +91,17 @@ afterEach(() => {
 })
 
 describe('ConsultRequestForm accessibility (HIR-369)', () => {
+  it('renders the domestic phone pattern and instructions verbatim', () => {
+    const wrapper = mountForm()
+
+    expect(wrapper.get('#consult-phone').attributes()).toMatchObject({
+      pattern: String.raw`\(?\d{3}\)?[.\s\-]?\d{3}[.\s\-]?\d{4}`,
+      title: 'Use a 10-digit US phone number, e.g. 415-555-1234.'
+    })
+
+    wrapper.unmount()
+  })
+
   it('announces submission failures assertively and focuses the message', async () => {
     submitConsultMock.mockRejectedValueOnce(new Error('portal down'))
 

@@ -298,6 +298,9 @@ describe('Attorney and CDFA phone parity (HIR-369)', () => {
     const attorneyPhone = attorneyWrapper.get('#attorney-phone')
     const cdfaPhone = cdfaWrapper.get('#cdfa-phone')
 
+    expect(attorneyPhone.attributes('pattern')).toBe(String.raw`(?:\+?1[.\s\-]?)?\(?\d{3}\)?[.\s\-]?\d{3}[.\s\-]?\d{4}`)
+    expect(cdfaPhone.attributes('pattern')).toBe(String.raw`\(?\d{3}\)?[.\s\-]?\d{3}[.\s\-]?\d{4}`)
+
     for (const phone of [attorneyPhone, cdfaPhone]) {
       expect(phone.attributes('type')).toBe('tel')
       expect(phone.attributes('inputmode')).toBe('tel')
@@ -319,6 +322,7 @@ describe('Attorney and CDFA phone parity (HIR-369)', () => {
 
     expect(cdfaPattern.test('415-555-1234')).toBe(true)
     expect(cdfaPattern.test('(415) 555-1234')).toBe(true)
+    expect(cdfaPattern.test('+1 415-555-1234')).toBe(false)
     expect(cdfaPattern.test('not-a-phone')).toBe(false)
 
     attorneyWrapper.unmount()

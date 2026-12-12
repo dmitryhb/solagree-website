@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
+const marketingOrigin = await vi.importActual<typeof import('../app/services/marketing-origin')>('../app/services/marketing-origin')
+
 vi.mock('../app/services/marketing-origin', () => ({
+  ...marketingOrigin,
   installMarketingOriginRuntime: vi.fn(),
   parseBrowserMarketingCapture: () => null
 }))
@@ -46,4 +49,7 @@ it.each([
     { referralCode: 'partner-a', entrySurface: 'co_branded' },
     { referralCode: null, entrySurface: 'booking' }
   ])
+  expect(JSON.parse(localStorage.getItem('solagree-marketing-origin-v1') ?? 'null')).toMatchObject({
+    context: { journeyId: 'c83d057c-1d48-4f59-9129-207df871fbdf' }
+  })
 })

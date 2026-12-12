@@ -1,5 +1,5 @@
 import { createSafeBrowserStorage } from '~/utils/browser-storage'
-import { installMarketingOriginRuntime, parseBrowserMarketingCapture } from '~/services/marketing-origin'
+import { installMarketingOriginRuntime, MARKETING_ORIGIN_STORAGE_KEY, parseBrowserMarketingCapture } from '~/services/marketing-origin'
 import { normalizePortalApiBaseUrl } from '~/services/portal-api'
 
 /** Captures route touches independently of quiz/conversion events, with no participant data. */
@@ -9,8 +9,7 @@ export default defineNuxtPlugin(() => {
   const journeyId = useState<string | null>('marketing-journey-id', () => null)
   const storage = createSafeBrowserStorage(() => window.localStorage)
   const submissionStorage = createSafeBrowserStorage(() => window.sessionStorage)
-  const storageKey = 'solagree-marketing-origin-v1'
-  let remembered = parseBrowserMarketingCapture(storage.getItem(storageKey))
+  let remembered = parseBrowserMarketingCapture(storage.getItem(MARKETING_ORIGIN_STORAGE_KEY))
   journeyId.value = null
   let queue: Promise<unknown> = Promise.resolve()
   const capture = () => {
@@ -27,7 +26,7 @@ export default defineNuxtPlugin(() => {
           method: 'POST', body: { context: remembered?.context ?? null, referralCode: code, entrySurface }
         })
       remembered = response
-      storage.setItem(storageKey, JSON.stringify(response))
+      storage.setItem(MARKETING_ORIGIN_STORAGE_KEY, JSON.stringify(response))
       journeyId.value = response.context.journeyId
       return response.context
     })
@@ -37,7 +36,7 @@ export default defineNuxtPlugin(() => {
   installMarketingOriginRuntime({
     capture,
     storage: submissionStorage,
-    clear: () => { remembered = null; storage.removeItem(storageKey); journeyId.value = null }
+    clear: () => { remembered = null; storage.removeItem(MARKETING_ORIGIN_STORAGE_KEY); journeyId.value = null }
   })
   router.afterEach((_to, _from, failure) => { if (!failure) void capture().catch(() => {}) })
   // Attribution outages never create guessed credit. Form submission will retry and surface failure.

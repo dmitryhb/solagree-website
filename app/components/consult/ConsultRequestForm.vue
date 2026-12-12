@@ -19,6 +19,7 @@ import type {
 import { getStoredConsultQuizAnswers } from '~/utils/consult-quiz-answers'
 import { focusPageDestination } from '~/utils/focus-destination'
 import { validateNativeForm } from '~/utils/native-form-validation'
+import { US_PHONE_PATTERN, US_PHONE_TITLE } from '~/utils/phone-pattern'
 
 const props = defineProps<{
   content: ConsultRequestPageContent
@@ -148,8 +149,8 @@ const {
         type="tel"
         autocomplete="tel-national"
         inputmode="tel"
-        pattern="\(?\d{3}\)?[.\s\-]?\d{3}[.\s\-]?\d{4}"
-        title="Use a 10-digit US phone number, e.g. 415-555-1234."
+        :pattern="US_PHONE_PATTERN"
+        :title="US_PHONE_TITLE"
         placeholder="415-555-1234..."
         required
       />

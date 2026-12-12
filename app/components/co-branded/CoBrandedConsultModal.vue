@@ -10,6 +10,7 @@ import {
 } from '~/services/consult-request-api'
 import type { CoBrandedConsultRequestFormState } from '~/types/consult-request'
 import { validateNativeForm } from '~/utils/native-form-validation'
+import { US_PHONE_PATTERN, US_PHONE_TITLE } from '~/utils/phone-pattern'
 
 const props = defineProps<{
   open: boolean
@@ -248,8 +249,8 @@ watch(
               type="tel"
               autocomplete="tel-national"
               inputmode="tel"
-              pattern="\(?\d{3}\)?[.\s\-]?\d{3}[.\s\-]?\d{4}"
-              title="Use a 10-digit US phone number, e.g. 415-555-1234."
+              :pattern="US_PHONE_PATTERN"
+              :title="US_PHONE_TITLE"
               maxlength="40"
               variant="co-branded"
             />
