@@ -1,6 +1,6 @@
 import { createSafeBrowserStorage } from '~/utils/browser-storage'
 import { installMarketingOriginRuntime, MARKETING_ORIGIN_STORAGE_KEY, parseBrowserMarketingCapture } from '~/services/marketing-origin'
-import { normalizePortalApiBaseUrl } from '~/services/portal-api'
+import { captureMarketingOrigin } from '~/services/marketing-origin-api'
 
 /** Captures route touches independently of quiz/conversion events, with no participant data. */
 export default defineNuxtPlugin(() => {
@@ -21,10 +21,11 @@ export default defineNuxtPlugin(() => {
       : route.path.startsWith('/book-a-solagree-consult') ? 'booking'
         : route.path.includes('quiz') ? 'quiz' : 'website'
     const operation = queue.catch(() => {}).then(async () => {
-      const response = await $fetch<{ context: { journeyId: string, proof: string }, expiresAt: string }>(
-        `${normalizePortalApiBaseUrl(config.public.portalApiBaseUrl)}/api/marketing-origin/capture`, {
-          method: 'POST', body: { context: remembered?.context ?? null, referralCode: code, entrySurface }
-        })
+      const response = await captureMarketingOrigin(config.public.portalApiBaseUrl, {
+        context: remembered?.context ?? null,
+        referralCode: code,
+        entrySurface
+      })
       remembered = response
       storage.setItem(MARKETING_ORIGIN_STORAGE_KEY, JSON.stringify(response))
       journeyId.value = response.context.journeyId

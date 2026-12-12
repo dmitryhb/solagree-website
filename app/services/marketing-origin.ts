@@ -5,7 +5,8 @@ export const MARKETING_ORIGIN_STORAGE_KEY = 'solagree-marketing-origin-v1'
 
 /** Browser-only proof never belongs in links, analytics or provider metadata. */
 export interface BrowserMarketingContext { journeyId: string, proof: string }
-interface CaptureResponse { context: BrowserMarketingContext, expiresAt: string }
+/** Capture response persisted for reuse across browser requests. */
+export interface BrowserMarketingCapture { context: BrowserMarketingContext, expiresAt: string }
 interface PendingSubmission { submissionId: string, context: BrowserMarketingContext }
 interface MarketingRuntime {
   capture: () => Promise<BrowserMarketingContext>
@@ -37,9 +38,9 @@ export const prepareWebsiteMarketingSubmission = async (endpoint: string, payloa
   }
 }
 /** Validates persisted context before sending it to the server for authoritative validation. */
-export const parseBrowserMarketingCapture = (raw: string | null): CaptureResponse | null => {
+export const parseBrowserMarketingCapture = (raw: string | null): BrowserMarketingCapture | null => {
   try {
-    const value = JSON.parse(raw ?? 'null') as CaptureResponse | null
+    const value = JSON.parse(raw ?? 'null') as BrowserMarketingCapture | null
     if (!isRecord(value) || !/^[0-9a-f-]{36}$/i.test(value.context?.journeyId) || !/^[a-f0-9]{64}$/.test(value.context?.proof)
       || !Number.isFinite(Date.parse(value.expiresAt))) return null
     return value

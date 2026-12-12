@@ -1,24 +1,25 @@
 <script setup lang="ts">
 import WatchWebinarForm from '~/components/webinar/WatchWebinarForm.vue'
 import WebinarVideoFrame from '~/components/webinar/WebinarVideoFrame.vue'
-import { formatWebinarDate, getPublicWebinar, getWebinarLiveRegistrationUrl, resolveWebinarAccess } from '~/services/webinar-catalog-api'
-import { getPortalErrorStatusCode, normalizePortalApiBaseUrl, websitePortalFetcher } from '~/services/portal-api'
+import { usePortalApi } from '~/composables/usePortalApi'
+import { formatWebinarDate, getPublicWebinar, getWebinarLiveRegistrationUrl, getWebinarRecordingUrl, resolveWebinarAccess } from '~/services/webinar-catalog-api'
+import { getPortalErrorStatusCode } from '~/services/portal-api'
 
 const route = useRoute()
-const config = useRuntimeConfig()
+const portalApi = usePortalApi()
 const id = computed(() => String(route.params.id))
 const recordingSrc = ref('')
 const recordingRegion = ref<HTMLElement | null>(null)
 const accessRecoveryMessage = ref('')
 const { data: webinar, status, error, refresh } = await useAsyncData(() => `public-webinar-${id.value}`, () =>
-  getPublicWebinar(config.public.portalApiBaseUrl, id.value, websitePortalFetcher), { server: false })
+  getPublicWebinar(portalApi.portalApiBaseUrl, id.value, portalApi.fetcher), { server: false })
 watch(id, () => {
   recordingSrc.value = ''
   accessRecoveryMessage.value = ''
 })
 
 const unlockRecording = async (accessPath: string): Promise<void> => {
-  recordingSrc.value = `${normalizePortalApiBaseUrl(config.public.portalApiBaseUrl)}${accessPath}`
+  recordingSrc.value = getWebinarRecordingUrl(portalApi.portalApiBaseUrl, accessPath)
   await nextTick()
   recordingRegion.value?.focus()
 }
@@ -53,10 +54,7 @@ const resolveFragmentAccess = async (): Promise<void> => {
 
   const webinarId = id.value
   try {
-    const access = await resolveWebinarAccess(webinarId, token, {
-      portalApiBaseUrl: config.public.portalApiBaseUrl,
-      fetcher: websitePortalFetcher
-    })
+    const access = await resolveWebinarAccess(webinarId, token, portalApi)
     if (id.value === webinarId && request === accessRequest) await unlockRecording(access.accessPath)
   } catch (error: unknown) {
     if (id.value !== webinarId || request !== accessRequest) return
@@ -105,7 +103,7 @@ useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
         <p>{{ formatWebinarDate(webinar) }}</p>
         <p class="webinar-detail__description">{{ webinar.description }}</p>
         <p v-if="webinar.state === 'recording_coming_soon'" role="status">Recording coming soon</p>
-        <a v-else-if="webinar.state === 'upcoming' || webinar.state === 'live'" :href="getWebinarLiveRegistrationUrl(config.public.portalApiBaseUrl, webinar.id)" class="sol-button sol-button--primary">Register on Zoom</a>
+        <a v-else-if="webinar.state === 'upcoming' || webinar.state === 'live'" :href="getWebinarLiveRegistrationUrl(portalApi.portalApiBaseUrl, webinar.id)" class="sol-button sol-button--primary">Register on Zoom</a>
         <div v-else-if="recordingSrc" ref="recordingRegion" tabindex="-1" aria-label="Webinar recording">
           <WebinarVideoFrame :video-src="recordingSrc" :video-title="webinar.title" />
           <p>If the player does not load, <button type="button" class="recording-fallback" @click="openRecording">open the recording in a new tab</button>.</p>

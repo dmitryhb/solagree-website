@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import WebinarBriefings from '~/components/webinar/WebinarBriefings.vue'
+import { usePortalApi } from '~/composables/usePortalApi'
 import { formatWebinarDate, getPublicWebinars, getWebinarLiveRegistrationUrl } from '~/services/webinar-catalog-api'
-import { websitePortalFetcher } from '~/services/portal-api'
 
-const config = useRuntimeConfig()
+const portalApi = usePortalApi()
 const { data: webinars, status, error, refresh } = await useAsyncData('public-webinars', () =>
-  getPublicWebinars(config.public.portalApiBaseUrl, websitePortalFetcher), { server: false })
+  getPublicWebinars(portalApi.portalApiBaseUrl, portalApi.fetcher), { server: false })
 
 useSolagreeSeo({ title: 'Webinars & Events', description: 'Explore live events and on-demand webinars from Solagree.', path: '/webinars' })
 </script>
@@ -29,7 +29,7 @@ useSolagreeSeo({ title: 'Webinars & Events', description: 'Explore live events a
           <p>Hosted by {{ webinar.host }}</p>
           <p><time v-if="webinar.startsAt" :datetime="webinar.startsAt">{{ formatWebinarDate(webinar) }}</time><span v-else>Watch on demand</span></p>
           <p v-if="webinar.state === 'recording_coming_soon'">Recording coming soon</p>
-          <a v-else-if="webinar.state === 'upcoming' || webinar.state === 'live'" :href="getWebinarLiveRegistrationUrl(config.public.portalApiBaseUrl, webinar.id)" class="sol-button sol-button--primary">Register on Zoom</a>
+          <a v-else-if="webinar.state === 'upcoming' || webinar.state === 'live'" :href="getWebinarLiveRegistrationUrl(portalApi.portalApiBaseUrl, webinar.id)" class="sol-button sol-button--primary">Register on Zoom</a>
           <NuxtLink v-else :to="`/webinars/${encodeURIComponent(webinar.id)}`" class="sol-button sol-button--primary">Watch webinar</NuxtLink>
         </article>
       </div>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import AdminIntakePage from '~/components/admin-intake/AdminIntakePage.vue'
+import { usePortalApi } from '~/composables/usePortalApi'
 import { verifyAdminIntakeSlug } from '~/services/admin-intake-api'
 import type { AdminIntakeSlugVerification } from '~/services/admin-intake-api'
-import { getPortalRouteErrorDetails, websitePortalFetcher } from '~/services/portal-api'
+import { getPortalRouteErrorDetails } from '~/services/portal-api'
 
 const VERIFICATION_UNAVAILABLE_STATUS_MESSAGE = 'We could not verify this intake link right now. Please try again.'
 const VERIFICATION_FALLBACK_STATUS_CODE = 502
 
 const route = useRoute()
-const runtimeConfig = useRuntimeConfig()
+const portalApi = usePortalApi()
 const slug = computed(() => String(route.params.slug || '').trim())
 const asyncDataKey = computed(() => `admin-intake-slug:${slug.value}`)
 
@@ -34,10 +35,7 @@ const {
   asyncDataKey,
   async (): Promise<AdminIntakeSlugVerification> => {
     try {
-      return await verifyAdminIntakeSlug(slug.value, {
-        portalApiBaseUrl: runtimeConfig.public.portalApiBaseUrl,
-        fetcher: websitePortalFetcher
-      })
+      return await verifyAdminIntakeSlug(slug.value, portalApi)
     } catch (portalError) {
       throw createVerificationRouteError(portalError)
     }
