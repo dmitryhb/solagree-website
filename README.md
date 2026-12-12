@@ -64,13 +64,14 @@ npx eslint app/components/ExampleComponent.vue app/utils/example.ts
 Install the npm dependencies before running tests:
 
 ```bash
-npm install
+npm ci
 ```
 
-Run all local unit, component, and `node:test` suites:
+Before opening a pull request, run the local `verify` gate. It runs lint,
+type checking, and the local unit, component, and `node:test` suites.
 
 ```bash
-npm test
+npm run verify
 ```
 
 The aggregate command runs `npm run test:vitest` for Vue, Nuxt, and component
@@ -82,10 +83,16 @@ Browser acceptance uses Playwright and is kept separate because it requires a
 local browser installation and starts a local web server:
 
 ```bash
-npm run test:initial-consult-booking-e2e
-npm run test:case-qualifier-e2e
-npm exec playwright test -c playwright.resources.config.ts
+npm run test:e2e:all
+npm run test:e2e:initial-consult-booking
+npm run test:e2e:case-qualifier
+npm run test:e2e:resources
 ```
+
+Run the aggregate command for full browser acceptance. It runs the suites in
+sequence so suites sharing port 3116 can each start their own server. Use the
+individual `test:e2e:<suite>` scripts for focused runs. Most suites require
+Google Chrome. `test:e2e:portal-transport` uses Playwright's bundled Chromium.
 
 These commands use the repository's npm-installed `vite` and `nuxt` binaries.
 They are local browser checks; provider-backed acceptance needs the required
@@ -117,9 +124,10 @@ npm run baseline:static -- --compare baseline-output/static-before.json
 `--compare` the script writes `baseline-output/static-output.json`; its `overallHash` is the single value to quote.
 Use `--dir <path>` to read a copy of the output instead of `.output/public`.
 
-Test inventory: `vitest list --json` for both vitest configs, every `node --test` file with its tests, and
+Test inventory: `vitest list --json` for the `unit` and `client-flags` projects, every `node --test` file with its tests, and
 `playwright test --list` for all Playwright configs. `node --test` cannot list without running, so those files are
-executed once (about 1.5 minutes in total).
+executed once (about 1.5 minutes in total). The inventory uses the original Vitest config names as keys to keep
+existing baselines comparable.
 
 ```bash
 npm run baseline:tests -- --out baseline-output/tests-before.json
