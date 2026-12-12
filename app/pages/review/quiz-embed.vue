@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SolagreeQuizEmbed from '~/components/quiz/SolagreeQuizEmbed.vue'
-import type { QuizHostEvent } from '~/data/quiz-types'
+import type { QuizHostEvent } from '~/types/quiz'
 
 definePageMeta({
   appShell: 'internal'

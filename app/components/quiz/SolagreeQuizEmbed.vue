@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import QuizSection from '~/components/quiz/QuizSection.vue'
-import type { QuizHostConfigInput, QuizHostEvent } from '~/data/quiz-types'
+import type { QuizHostConfigInput, QuizHostEvent } from '~/types/quiz'
 
 const props = defineProps<{
   hostConfig?: QuizHostConfigInput

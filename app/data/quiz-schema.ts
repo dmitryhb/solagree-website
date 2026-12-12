@@ -1,7 +1,7 @@
 import type {
   QuizQuestionDefinition,
   QuizQuestionId
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import { stateOptions } from '~/data/us-states'
 
 const solagreeStateOptions = stateOptions.map(({ value, label }) => ({ id: value, label }))

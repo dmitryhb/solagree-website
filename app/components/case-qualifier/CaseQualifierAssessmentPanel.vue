@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { solagreeCaseQualifierCopy } from '~/data/case-qualifier'
-import type { CaseQualifierHostDisplayOptions, CaseQualifierResultViewModel } from '~/data/case-qualifier-types'
+import type { CaseQualifierHostDisplayOptions, CaseQualifierResultViewModel } from '~/types/case-qualifier'
 import { appendReferralToHref } from '~/utils/referral'
 
 const props = defineProps<{

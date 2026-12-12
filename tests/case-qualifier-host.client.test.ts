@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCaseQualifierHost } from '../app/composables/useCaseQualifierHost'
 import { useCaseQualifierSession } from '../app/composables/useCaseQualifierSession'
-import type { CaseQualifierHostEvent } from '../app/data/case-qualifier-types'
+import type { CaseQualifierHostEvent } from '../app/types/case-qualifier'
 
 const describeClient = typeof window !== 'undefined' ? describe : describe.skip
 const trackEventMock = vi.fn()

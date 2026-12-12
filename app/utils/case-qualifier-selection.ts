@@ -1,5 +1,5 @@
 import { solagreeCaseQualifierCriterionIds } from '~/data/case-qualifier-schema'
-import type { CaseQualifierCriterionId } from '~/data/case-qualifier-types'
+import type { CaseQualifierCriterionId } from '~/types/case-qualifier'
 
 const caseQualifierCriterionIdSet = new Set<string>(solagreeCaseQualifierCriterionIds)
 

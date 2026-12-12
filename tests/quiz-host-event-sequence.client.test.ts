@@ -3,7 +3,7 @@ import * as Vue from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { solagreeQuizStorageKey } from '../app/data/quiz'
-import type { QuizHostEvent } from '../app/data/quiz-types'
+import type { QuizHostEvent } from '../app/types/quiz'
 import { useQuizHost } from '../app/composables/useQuizHost'
 import { useQuizSession } from '../app/composables/useQuizSession'
 

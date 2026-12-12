@@ -1,6 +1,6 @@
 import { solagreeCaseQualifierLegacyCriterionIdMap } from '~/data/case-qualifier-schema'
 import { solagreeCaseQualifierSchemaVersion } from '~/data/case-qualifier'
-import type { CaseQualifierPersistedSession } from '~/data/case-qualifier-types'
+import type { CaseQualifierPersistedSession } from '~/types/case-qualifier'
 import { isCaseQualifierCriterionId, normalizeCaseQualifierCriterionIds } from '~/utils/case-qualifier-selection'
 
 const mapLegacyCriterionIds = (ids: readonly unknown[]): unknown[] => {

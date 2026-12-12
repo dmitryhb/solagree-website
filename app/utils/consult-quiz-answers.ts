@@ -3,7 +3,7 @@ import { solagreeQuizQuestionMap } from '~/data/quiz-schema'
 import type {
   QuizQuestionId,
   QuizQuestionValue
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import type { ConsultRequestQuizAnswer } from '#shared/types/consult-request'
 import {
   getVisibleQuizQuestionIds,

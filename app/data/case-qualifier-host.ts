@@ -3,7 +3,7 @@ import type {
   CaseQualifierHostConfigInput,
   CaseQualifierHostRuntimeConfig,
   CaseQualifierResultViewModel
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 import {
   resolveHostConfig,
   resolveHostResultView

@@ -6,12 +6,12 @@ import {
 import type {
   CaseQualifierHostEvent,
   CaseQualifierResultViewModel
-} from '../app/data/case-qualifier-types'
+} from '../app/types/case-qualifier'
 import {
   resolveQuizHostConfig,
   resolveQuizResultViewForHost
 } from '../app/data/quiz-host'
-import type { QuizHostEvent, QuizResultViewModel } from '../app/data/quiz-types'
+import type { QuizHostEvent, QuizResultViewModel } from '../app/types/quiz'
 import {
   buildHostEventContext,
   dispatchHostEvent,

@@ -9,7 +9,7 @@ import type {
   QuizQuestionViewedEvent,
   QuizResetEvent,
   QuizResultCta
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import type { useQuizSession } from '~/composables/useQuizSession'
 import {
   buildHostEventContext,

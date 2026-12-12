@@ -11,7 +11,7 @@ import type {
   CaseQualifierResetEvent,
   CaseQualifierResultCta,
   CaseQualifierStartedEvent
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 import {
   buildHostEventContext,
   dispatchHostEvent,

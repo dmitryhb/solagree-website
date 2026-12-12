@@ -3,7 +3,7 @@ import type {
   QuizHostConfigInput,
   QuizHostRuntimeConfig,
   QuizResultViewModel
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import {
   resolveHostConfig,
   resolveHostResultView

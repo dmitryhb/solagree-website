@@ -6,7 +6,7 @@ import type {
   CaseQualifierCriterionId,
   CaseQualifierHostConfigInput,
   CaseQualifierHostEvent
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 
 const props = defineProps<{
   hostConfig?: CaseQualifierHostConfigInput

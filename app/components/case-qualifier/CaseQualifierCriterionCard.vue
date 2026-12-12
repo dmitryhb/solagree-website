@@ -2,7 +2,7 @@
 import type {
   CaseQualifierCriterionDefinition,
   CaseQualifierCriterionId
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 
 defineProps<{
   criterion: CaseQualifierCriterionDefinition
