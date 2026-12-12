@@ -134,6 +134,39 @@ describe('CoBrandedPageRenderer', () => {
     expect(modal().attributes('data-open')).toBe('false')
   })
 
+  it.each([
+    ['standard', 'page'],
+    ['standard', 'embed'],
+    ['cdfa', 'page'],
+    ['cdfa', 'embed']
+  ] as const)('opens the shared modal from every %s consultation link in %s mode', async (pageType, mode) => {
+    const wrapper = mountRenderer(createConfig(pageType), mode)
+    const links = wrapper.findAll('.co-branded-page__primary-cta')
+    const modal = wrapper.getComponent(ConsultModalStub)
+
+    expect(links).toHaveLength(5)
+    expect(wrapper.findAllComponents(ConsultModalStub)).toHaveLength(1)
+    expect(modal.props('pageType')).toBe(pageType)
+    expect(modal.props('partnerSlug')).toBe('qa-fixture')
+
+    for (const link of links) {
+      expect(link.element.tagName).toBe('A')
+      expect(link.attributes('href')).toBe('/go/qa-fixture?consult=1')
+      expect(modal.props('open')).toBe(false)
+
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      link.element.dispatchEvent(click)
+      await nextTick()
+
+      expect(click.defaultPrevented).toBe(true)
+      expect(modal.props('open')).toBe(true)
+      await wrapper.get('.consult-modal-close').trigger('click')
+    }
+
+    expect(modal.props('open')).toBe(false)
+    wrapper.unmount()
+  })
+
   it('keeps only one native FAQ disclosure open', async () => {
     const wrapper = mountRenderer(createConfig())
     const details = wrapper.findAll('details')
