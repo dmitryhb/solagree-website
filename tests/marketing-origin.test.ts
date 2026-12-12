@@ -35,6 +35,9 @@ describe('origin submission lifecycle', () => {
   it('rejects damaged persisted context before server validation', () => {
     expect(parseBrowserMarketingCapture(JSON.stringify({ context, expiresAt: '2026-12-01T00:00:00Z' }))?.context).toEqual(context)
     expect(parseBrowserMarketingCapture('bad-json')).toBeNull()
+    expect(parseBrowserMarketingCapture('null')).toBeNull()
+    expect(parseBrowserMarketingCapture('42')).toBeNull()
+    expect(parseBrowserMarketingCapture(JSON.stringify([{ context, expiresAt: '2026-12-01' }]))).toBeNull()
     expect(parseBrowserMarketingCapture(JSON.stringify({ context: { ...context, proof: 'bad' }, expiresAt: '2026-12-01' }))).toBeNull()
   })
 })
