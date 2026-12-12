@@ -64,11 +64,6 @@
   letter-spacing: -0.024em;
 }
 
-.app-section--dark .section-title,
-.app-section--dark .editorial-display {
-  color: var(--color-white);
-}
-
 .section-intro,
 .prose-copy {
   margin: 0;
@@ -77,8 +72,4 @@
   font-size: clamp(1rem, 1.25vw, 1.15rem);
   line-height: 1.72;
   color: rgba(63, 49, 84, 0.76);
-}
-
-.app-section--dark .prose-copy {
-  color: rgba(255, 255, 255, 0.78);
 }
