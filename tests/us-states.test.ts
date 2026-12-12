@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 
-import { stateOptions } from '../app/data/us-states.ts'
+import { stateOptions } from '../app/data/us-states'
 
 test('US state options retain the labels, values, and order used by website forms', () => {
   assert.deepEqual(stateOptions, [
