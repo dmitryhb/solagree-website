@@ -4,9 +4,7 @@ import type { AccordionItem } from '~/types/accordion'
 const commonQuestionItems: AccordionItem[] = [
   {
     label: 'How do I get my spouse to agree?',
-    value: 'how-do-i-get-my-spouse-on-board-with-solagree',
-    contentHtml:
-      '<a href="/book-a-solagree-consult">Schedule a consultation</a> to discuss the best approach for your situation, and we&apos;ll help you navigate next steps.'
+    value: 'how-do-i-get-my-spouse-on-board-with-solagree'
   },
   {
     label: 'How is Solagree Different?',
@@ -22,9 +20,7 @@ const commonQuestionItems: AccordionItem[] = [
   },
   {
     label: 'Is the arbitration binding?',
-    value: 'is-the-arbitration-binding',
-    contentHtml:
-      "All processes must be adapted to your state&rsquo;s legal requirements, and for this reason we always recommend a consult with one of our network attorneys. You can <a href=\"/book-a-solagree-consult\">request one here</a>."
+    value: 'is-the-arbitration-binding'
   }
 ]
 </script>
@@ -73,7 +69,14 @@ const commonQuestionItems: AccordionItem[] = [
         :items="commonQuestionItems"
         default-value="how-do-i-get-my-spouse-on-board-with-solagree"
         numbered
-      />
+      >
+        <template #item-how-do-i-get-my-spouse-on-board-with-solagree>
+          <a href="/book-a-solagree-consult">Schedule a consultation</a>{{ " to discuss the best approach for your situation, and we'll help you navigate next steps." }}
+        </template>
+        <template #item-is-the-arbitration-binding>
+          {{ 'All processes must be adapted to your state’s legal requirements, and for this reason we always recommend a consult with one of our network attorneys. You can ' }}<a href="/book-a-solagree-consult">request one here</a>{{ '.' }}
+        </template>
+      </BaseAccordion>
     </div>
   </section>
 </template>

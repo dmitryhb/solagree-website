@@ -52,16 +52,8 @@ const accordionUi = {
     </template>
 
     <template #body="{ item }">
-      <p
-        v-if="item.contentHtml"
-        class="base-accordion__text"
-        v-html="item.contentHtml"
-      />
-      <p
-        v-else
-        class="base-accordion__text"
-      >
-        {{ item.content }}
+      <p class="base-accordion__text">
+        <slot :name="`item-${item.value}`">{{ item.content }}</slot>
       </p>
     </template>
   </UAccordion>
