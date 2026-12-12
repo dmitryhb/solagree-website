@@ -16,3 +16,8 @@ These standards apply to coding agents working in this repository.
 - Start task work from `develop` and use a task branch with the bare lowercase Linear issue id when available, for example `hir-242`.
 - Reference the Linear issue in handoff comments and leave the issue in the correct workflow state.
 - Do not merge, close, or mark Linear issues Done until implementation checks have passed and the user has asked for that action.
+
+## Shared Contracts
+
+- Edit `shared/contracts/` in Portal and run `node scripts/contracts.mjs sync` there to update the manifest and copy the contracts to the Website checkout.
+- Open a PR in each repository and link the two PRs to each other. Deploy Portal before Website.
