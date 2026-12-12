@@ -124,9 +124,10 @@ npm run baseline:static -- --compare baseline-output/static-before.json
 `--compare` the script writes `baseline-output/static-output.json`; its `overallHash` is the single value to quote.
 Use `--dir <path>` to read a copy of the output instead of `.output/public`.
 
-Test inventory: `vitest list --json` for both vitest configs, every `node --test` file with its tests, and
+Test inventory: `vitest list --json` for the `unit` and `client-flags` projects, every `node --test` file with its tests, and
 `playwright test --list` for all Playwright configs. `node --test` cannot list without running, so those files are
-executed once (about 1.5 minutes in total).
+executed once (about 1.5 minutes in total). The inventory uses the original Vitest config names as keys to keep
+existing baselines comparable.
 
 ```bash
 npm run baseline:tests -- --out baseline-output/tests-before.json

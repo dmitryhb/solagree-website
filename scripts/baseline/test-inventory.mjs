@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const defaultOutput = join(root, 'baseline-output/test-inventory.json')
-const vitestConfigs = ['vitest.config.ts', 'vitest.analytics-client.config.ts']
+// Keep the HIR-734 inventory keys while the runners are now named projects.
+const vitestProjects = {
+  'vitest.config.ts': 'unit',
+  'vitest.analytics-client.config.ts': 'client-flags'
+}
 
 /**
  * Turns an absolute path inside the repository into a repository-relative one so inventories taken in
@@ -25,13 +29,13 @@ const toRepoPath = (path) => relative(root, resolve(root, path)).split('\\').joi
 const sortRecords = (records) => records.sort((a, b) => a.file.localeCompare(b.file) || a.title.localeCompare(b.title))
 
 /**
- * Lists every vitest test for one config via `vitest list --json`.
+ * Lists every Vitest test for one project via `vitest list --json`.
  *
- * @param {string} config Vitest config file name.
+ * @param {string} project Vitest project name.
  * @returns {{ file: string, title: string }[]} Test records.
  */
-const listVitest = (config) => {
-  const output = execFileSync('npx', ['vitest', 'list', '--json', '--config', config], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+const listVitest = (project) => {
+  const output = execFileSync('npx', ['vitest', 'list', '--json', '--project', project], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const start = output.indexOf('[')
   return sortRecords(JSON.parse(output.slice(start)).map((entry) => ({ file: toRepoPath(entry.file), title: entry.name })))
 }
@@ -91,7 +95,7 @@ const listPlaywright = (config) => {
 }
 
 /**
- * Builds the full test inventory: both vitest configs, `node --test` files and all Playwright configs.
+ * Builds the full test inventory: both Vitest projects, `node --test` files and all Playwright configs.
  *
  * @returns {object} Inventory with per-runner lists and counts.
  */
@@ -99,7 +103,7 @@ export const createTestInventory = () => {
   const playwrightConfigs = readdirSync(root).filter((name) => /^playwright\..*\.config\.ts$/.test(name)).sort()
   const inventory = {
     schemaVersion: 1,
-    vitest: Object.fromEntries(vitestConfigs.map((config) => [config, listVitest(config)])),
+    vitest: Object.fromEntries(Object.entries(vitestProjects).map(([key, project]) => [key, listVitest(project)])),
     nodeTest: listNodeTests(),
     playwright: Object.fromEntries(playwrightConfigs.map((config) => [config, listPlaywright(config)]))
   }
