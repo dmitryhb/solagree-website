@@ -105,10 +105,6 @@ export const solagreeCaseQualifierCriterionIds = solagreeCaseQualifierCriteria.m
   criterion => criterion.id
 ) as readonly CaseQualifierCriterionId[]
 
-export const solagreeCaseQualifierCriterionMap = Object.fromEntries(
-  solagreeCaseQualifierCriteria.map(criterion => [criterion.id, criterion])
-) as Record<CaseQualifierCriterionId, CaseQualifierCriterionDefinition>
-
 /** Point value of one criterion. A definition without an explicit `weight` counts as 1. */
 export const defaultCaseQualifierCriterionWeight = 1
 

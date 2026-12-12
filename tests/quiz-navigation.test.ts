@@ -79,6 +79,17 @@ describe('quiz navigation and persisted session safety', () => {
     })
   })
 
+  it('retains the deferred state messaging policy in resolved quiz results', () => {
+    expect(evaluateQuizAnswers({ state: 'NC', paymentReadiness: 'ready-now' })).toMatchObject({
+      kind: 'resolved',
+      outcome: 'solagree-fit',
+      metadata: {
+        state: 'NC',
+        deferredPolicyIds: ['state-specific-result-messaging']
+      }
+    })
+  })
+
   it('preserves optional v2 completion metadata without changing question snapshots', () => {
     const baseSnapshot = {
       version: 2,

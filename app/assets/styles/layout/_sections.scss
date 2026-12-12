@@ -16,16 +16,6 @@
   background-color: var(--color-surface-warm);
 }
 
-.app-section--dark {
-  background-color: var(--color-surface-dark);
-  color: var(--color-white);
-}
-
-.app-section--dark .eyebrow,
-.app-section--dark .section-intro {
-  color: rgba(255, 255, 255, 0.74);
-}
-
 .section-heading {
   display: grid;
   gap: 0.875rem;
