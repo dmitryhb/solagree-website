@@ -1,6 +1,6 @@
 import { createAnalyticsAttempt, type AttemptEvent } from '~/utils/analytics-attempt'
 import { createSafeBrowserStorage } from '~/utils/browser-storage'
-import { parseBrowserMarketingCapture } from '~/services/marketing-origin'
+import { MARKETING_ORIGIN_STORAGE_KEY, parseBrowserMarketingCapture } from '~/services/marketing-origin'
 import { normalizePortalApiBaseUrl } from '~/services/portal-api'
 interface Pending { event:AttemptEvent, context:{journeyId:string,proof:string}|null }
 /** Default-off capture also respects the existing host analytics setting. Failed delivery retains bounded PII-free retries. */
@@ -29,7 +29,7 @@ export const useDailyAnalyticsAttempt=(instrument:'quiz'|'qualifier',enabled:()=
   }
   const emit=(event:AttemptEvent)=>{
     if(!isEnabled())return
-    const context=parseBrowserMarketingCapture(storage.getItem('solagree-marketing-origin-v1'))?.context??null
+    const context=parseBrowserMarketingCapture(storage.getItem(MARKETING_ORIGIN_STORAGE_KEY))?.context??null
     storage.setItem(queueKey,JSON.stringify([...read(),{event,context}].slice(-100)))
     void flush()
   }

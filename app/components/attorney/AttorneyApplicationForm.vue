@@ -6,6 +6,7 @@ import {
   attorneyMediationOptions,
   attorneyYesNoOptions
 } from '~/data/attorney-application'
+import { US_PHONE_PATTERN_WITH_COUNTRY_CODE } from '~/utils/phone-pattern'
 
 const { terms, refresh: refreshTerms } = useProfessionalTerms()
 const {
@@ -85,7 +86,7 @@ watchEffect(() => {
         type="tel"
         autocomplete="tel"
         inputmode="tel"
-        pattern="(?:\+?1[.\s\-]?)?\(?\d{3}\)?[.\s\-]?\d{3}[.\s\-]?\d{4}"
+        :pattern="US_PHONE_PATTERN_WITH_COUNTRY_CODE"
         title="Use a 10-digit US phone number, e.g. 1-415-555-1234 or 415-555-1234."
         placeholder="1-415-555-1234..."
         required

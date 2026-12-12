@@ -1,4 +1,7 @@
 import type { BrowserStorage } from '~/utils/browser-storage'
+
+export const MARKETING_ORIGIN_STORAGE_KEY = 'solagree-marketing-origin-v1'
+
 /** Browser-only proof never belongs in links, analytics or provider metadata. */
 export interface BrowserMarketingContext { journeyId: string, proof: string }
 interface CaptureResponse { context: BrowserMarketingContext, expiresAt: string }

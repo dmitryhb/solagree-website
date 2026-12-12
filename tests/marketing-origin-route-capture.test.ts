@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
+const marketingOrigin = await vi.importActual<typeof import('../app/services/marketing-origin')>('../app/services/marketing-origin')
+
 vi.mock('../app/services/marketing-origin', () => ({
+  ...marketingOrigin,
   installMarketingOriginRuntime: vi.fn(),
   parseBrowserMarketingCapture: () => null
 }))

@@ -1,5 +1,6 @@
 import type { PortalGetFetcher, PortalRequestOptions } from '~/services/portal-api'
 import { fetchFromPortal, getPortalErrorStatusCode, normalizePortalApiBaseUrl, websitePortalFetcher } from '~/services/portal-api'
+import { isRecord } from '~/utils/guards'
 import type { CoBrandedPagePublicConfig } from '#shared/types/co-branded-page'
 import {
   resolveCoBrandedPageTemplateId,
@@ -36,10 +37,6 @@ export interface FetchCoBrandedPageOptions extends PortalRequestOptions {
   portalApiBaseUrl: string
   slug: string
   pageType?: CoBrandedPageType
-}
-
-const isRecord = (value: unknown): value is RawCoBrandedPagePublicConfig => {
-  return typeof value === 'object' && value !== null
 }
 
 const normalizeOptionalString = (value: unknown): string | null => {
@@ -165,16 +162,18 @@ const normalizeLogoUrl = (
  * Converts the public portal payload into the website renderer contract.
  */
 export const normalizeCoBrandedPageConfig = (
-  payload: unknown,
+  value: unknown,
   fallbackSlug: string,
   portalApiBaseUrl: string,
   pageType: CoBrandedPageType = 'standard',
   pageProtocol?: string
 ): CoBrandedPagePublicConfig => {
-  if (!isRecord(payload)) {
+  // Array responses have historically fallen back to the default configuration.
+  if (!isRecord(value) && !Array.isArray(value)) {
     throw new Error('Co-branded page configuration is invalid.')
   }
 
+  const payload = value as RawCoBrandedPagePublicConfig
   const slug = normalizeOptionalString(payload.slug) ?? fallbackSlug
   const companyName = normalizeOptionalString(payload.companyName)
     ?? normalizeOptionalString(payload.partnerCompany)

@@ -7,10 +7,7 @@ import type {
   QuizQuestionValue,
   QuizSessionPhase
 } from '~/data/quiz-types'
-
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
+import { isRecord } from '~/utils/guards'
 
 /** Checks whether a value names a question in the current schema. */
 export const isQuizQuestionId = (value: unknown): value is QuizQuestionId => {
