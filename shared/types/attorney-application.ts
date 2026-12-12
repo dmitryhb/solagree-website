@@ -1,15 +1,16 @@
-export const ATTORNEY_YES_NO_ANSWERS = ['yes', 'no'] as const
+import type {
+  AttorneyApplicationYesNo as AttorneyYesNoAnswer,
+  AttorneyMediationExperience as AttorneyMediationExperienceValue
+} from '../contracts/public-form-values.ts'
 
-export type AttorneyYesNoAnswer = (typeof ATTORNEY_YES_NO_ANSWERS)[number]
-
-export const ATTORNEY_MEDIATION_EXPERIENCE_VALUES = [
-  'none',
-  'certification',
-  'practice',
-  'both'
-] as const
-
-export type AttorneyMediationExperienceValue = (typeof ATTORNEY_MEDIATION_EXPERIENCE_VALUES)[number]
+export {
+  ATTORNEY_APPLICATION_YES_NO_VALUES as ATTORNEY_YES_NO_ANSWERS,
+  ATTORNEY_MEDIATION_EXPERIENCE_VALUES
+} from '../contracts/public-form-values.ts'
+export type {
+  AttorneyApplicationYesNo as AttorneyYesNoAnswer,
+  AttorneyMediationExperience as AttorneyMediationExperienceValue
+} from '../contracts/public-form-values.ts'
 
 /**
  * Normalized request body submitted to the Solagree portal attorney application endpoint.

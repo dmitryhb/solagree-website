@@ -1,3 +1,7 @@
+import type { WebinarContactSubmissionType } from '../contracts/public-form-values.ts'
+
+export type { WebinarContactSubmissionType } from '../contracts/public-form-values.ts'
+
 /**
  * Normalized request body submitted to the Solagree portal contact submissions endpoint.
  */
@@ -9,9 +13,6 @@ export interface ContactSubmissionPayload {
   smsOptIn?: boolean | null
   sourceUrl?: string | null
 }
-
-/** Portal contact-submission type used to identify webinar registrations. */
-export type WebinarContactSubmissionType = 'attorney_webinar' | 'cdfa_webinar'
 
 /**
  * Normalized request body submitted from public webinar registration forms.

@@ -1,12 +1,11 @@
 import type { CoBrandedPageType } from '../co-branded-page-variant'
+import type { ConsultBestTimeOfDay, ConsultPreferredContactMethod } from '../contracts/public-form-values.ts'
 
-export const CONSULT_PREFERRED_CONTACT_METHODS = ['email', 'phone', 'text'] as const
-
-export type ConsultPreferredContactMethod = (typeof CONSULT_PREFERRED_CONTACT_METHODS)[number]
-
-export const CONSULT_BEST_TIMES_OF_DAY = ['morning', 'afternoon', 'evening', 'anytime'] as const
-
-export type ConsultBestTimeOfDay = (typeof CONSULT_BEST_TIMES_OF_DAY)[number]
+export {
+  CONSULT_PREFERRED_CONTACT_METHOD_VALUES as CONSULT_PREFERRED_CONTACT_METHODS,
+  CONSULT_BEST_TIME_OF_DAY_VALUES as CONSULT_BEST_TIMES_OF_DAY
+} from '../contracts/public-form-values.ts'
+export type { ConsultBestTimeOfDay, ConsultPreferredContactMethod } from '../contracts/public-form-values.ts'
 
 export const CONSULT_TYPES = ['initial', 'attorney'] as const
 
