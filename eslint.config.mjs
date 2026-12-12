@@ -11,7 +11,7 @@ export default withNuxt({
     '@typescript-eslint/no-dynamic-delete': 'off',
     'no-control-regex': 'off',
     'vue/attributes-order': 'off',
-    'vue/no-v-html': 'off',
+    'vue/no-v-html': 'error',
     'vue/require-default-prop': 'off'
   }
 })
