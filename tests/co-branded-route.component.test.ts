@@ -5,15 +5,12 @@ import {
   computed,
   defineComponent,
   h,
-  isRef,
   nextTick,
   onErrorCaptured,
   reactive,
-  ref,
-  shallowRef,
   watch
 } from 'vue'
-import type { Component, ComputedRef, Ref } from 'vue'
+import type { Component, ComputedRef } from 'vue'
 import CoBrandedPageRouteShell from '../app/components/co-branded/CoBrandedPageRouteShell.vue'
 import { useSolagreeSeo } from '../app/composables/useSolagreeSeo'
 import CdfaGoEmbedPage from '../app/pages/cdfa/go/[slug]/embed.vue'
@@ -23,6 +20,7 @@ import GoPage from '../app/pages/go/[slug]/index.vue'
 import { fetchCoBrandedPageConfig } from '../app/services/co-branded-page-api'
 import { PortalApiConfigurationError } from '../app/services/portal-api'
 import type { CoBrandedPagePublicConfig } from '../shared/types/co-branded-page'
+import { createUseAsyncDataHarness } from './helpers/use-async-data-harness'
 
 vi.mock('~/services/co-branded-page-api', () => ({
   fetchCoBrandedPageConfig: vi.fn()
@@ -63,96 +61,8 @@ const showErrorCalls: unknown[] = []
 const seoMetaCalls: Array<Record<string, unknown>> = []
 const headEntries: Array<() => { link?: Array<{ rel?: string, href?: string }> }> = []
 
-/**
- * Minimal `useAsyncData` stand-in mirroring the Nuxt behaviors the shell
- * relies on: computed keys, `options.watch`, a synchronous key watcher, and
- * settling the initial run before the awaited setup continues so callers see
- * the final `status` for the requested slug.
- */
-type HarnessStatus = 'idle' | 'pending' | 'success' | 'error'
-
-interface HarnessRecord {
-  data: Ref<unknown>
-  error: Ref<unknown>
-  status: Ref<HarnessStatus>
-}
-
-const createUseAsyncDataHarness = () => {
-  const records = new Map<string, HarnessRecord>()
-
-  const createRecord = (initialData: unknown): HarnessRecord => ({
-    data: ref(initialData),
-    error: ref(null),
-    status: ref<HarnessStatus>('idle')
-  })
-
-  const run = async (record: HarnessRecord, handler: () => Promise<unknown>) => {
-    record.status.value = 'pending'
-
-    try {
-      record.data.value = await handler()
-      record.error.value = null
-      record.status.value = 'success'
-    } catch (error) {
-      record.error.value = error
-      record.data.value = undefined
-      record.status.value = 'error'
-    }
-  }
-
-  const useAsyncData = (
-    key: string | Ref<string>,
-    handler: () => Promise<unknown>,
-    options: { watch?: Array<unknown> } = {}
-  ) => {
-    const keyRef = isRef(key) ? computed(() => String(key.value)) : ref(String(key))
-    const initialRecord = records.get(keyRef.value) ?? createRecord(undefined)
-
-    records.set(keyRef.value, initialRecord)
-
-    const currentRecord = shallowRef(initialRecord)
-
-    watch(keyRef, () => {
-      const previousRecord = currentRecord.value
-      const nextRecord = records.get(keyRef.value) ?? createRecord(previousRecord.data.value)
-
-      records.set(keyRef.value, nextRecord)
-      currentRecord.value = nextRecord
-      void run(nextRecord, handler)
-    }, { flush: 'sync' })
-
-    for (const source of options.watch ?? []) {
-      watch(source, () => {
-        if (currentRecord.value.status.value === 'pending') {
-          return
-        }
-
-        void run(currentRecord.value, handler)
-      })
-    }
-
-    const initialRun = initialRecord.status.value === 'idle'
-      ? run(initialRecord, handler)
-      : Promise.resolve()
-
-    const result = {
-      data: computed({
-        get: () => currentRecord.value.data.value,
-        set: (value: unknown) => {
-          currentRecord.value.data.value = value
-        }
-      }),
-      error: computed(() => currentRecord.value.error.value),
-      status: computed(() => currentRecord.value.status.value)
-    }
-
-    return initialRun.then(() => result)
-  }
-
-  return { records, useAsyncData }
-}
-
 const { records: asyncDataRecords, useAsyncData } = createUseAsyncDataHarness()
+const useAsyncDataMock = vi.fn(useAsyncData)
 
 const createErrorStub = (input: { fatal?: boolean, statusCode?: number, statusMessage?: string }): Error & { fatal?: boolean, statusCode?: number } => {
   return Object.assign(new Error(input.statusMessage ?? ''), input)
@@ -173,7 +83,7 @@ Object.assign(globalThis, {
   showError: (error: unknown) => {
     showErrorCalls.push(error)
   },
-  useAsyncData,
+  useAsyncData: useAsyncDataMock,
   useHead: (entry: () => { link?: Array<{ rel?: string, href?: string }> }) => {
     headEntries.push(entry)
   },
@@ -284,6 +194,7 @@ beforeEach(() => {
   routeState.slug = 'rivera-mediation'
   routeQuery.consult = ''
   asyncDataRecords.clear()
+  useAsyncDataMock.mockClear()
   showErrorCalls.length = 0
   seoMetaCalls.length = 0
   headEntries.length = 0
@@ -316,6 +227,8 @@ describe('Co-branded route runtime', () => {
 
     const renderer = wrapper.get('.co-branded-page-renderer-stub')
 
+    expect([...asyncDataRecords.keys()]).toEqual([`co-branded-page:${pageType}:${mode}:rivera-mediation`])
+    expect(useAsyncDataMock.mock.calls[0]?.[2]?.server).toBe(false)
     expect(renderer.attributes('data-mode')).toBe(mode)
     expect(renderer.attributes('data-company-name')).toBe('Rivera Mediation')
   })
@@ -343,6 +256,8 @@ describe('Co-branded route runtime', () => {
 
     expect(routeErrors).toHaveLength(1)
     expect(routeErrors[0]).toMatchObject({ statusCode: 404, fatal: true })
+    expect(routeErrors[0]).not.toHaveProperty('statusMessage')
+    expect(showErrorCalls).toHaveLength(0)
     expect(wrapper.find('.co-branded-page-renderer-stub').exists()).toBe(false)
   })
 
@@ -384,6 +299,8 @@ describe('Co-branded route runtime', () => {
     expect(routeErrors).toHaveLength(1)
     expect(routeErrors[0]).toMatchObject({ statusCode: expectedStatusCode, fatal: true })
     expect(routeErrors[0]).not.toMatchObject({ statusCode: 404 })
+    expect(routeErrors[0]).toHaveProperty('statusMessage', 'We could not load this Solagree partner page right now. Please try again.')
+    expect(showErrorCalls).toHaveLength(0)
     expect(wrapper.find('.co-branded-page-renderer-stub').exists()).toBe(false)
   })
 
@@ -403,6 +320,7 @@ describe('Co-branded route runtime', () => {
 
     expect(showErrorCalls).toHaveLength(1)
     expect(showErrorCalls[0]).toMatchObject({ statusCode: 404, fatal: true })
+    expect(showErrorCalls[0]).not.toHaveProperty('statusMessage')
   })
 
   it('does not render the previous partner configuration while a new slug is loading', async () => {
@@ -448,5 +366,6 @@ describe('Co-branded route runtime', () => {
 
     expect(showErrorCalls).toHaveLength(1)
     expect(showErrorCalls[0]).toMatchObject({ statusCode: 500, fatal: true })
+    expect(showErrorCalls[0]).toHaveProperty('statusMessage', 'We could not load this Solagree partner page right now. Please try again.')
   })
 })

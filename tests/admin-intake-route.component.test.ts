@@ -5,20 +5,18 @@ import {
   computed,
   defineComponent,
   h,
-  isRef,
   nextTick,
   onErrorCaptured,
   reactive,
-  ref,
-  shallowRef,
   watch
 } from 'vue'
-import type { ComputedRef, Ref } from 'vue'
+import type { ComputedRef } from 'vue'
 import { useSolagreeSeo } from '../app/composables/useSolagreeSeo'
 import AdminIntakeRoute from '../app/pages/meet/[slug]/index.vue'
 import { verifyAdminIntakeSlug } from '../app/services/admin-intake-api'
 import type { AdminIntakeSlugVerification } from '../app/services/admin-intake-api'
 import { PortalApiConfigurationError, websitePortalFetcher } from '../app/services/portal-api'
+import { createUseAsyncDataHarness } from './helpers/use-async-data-harness'
 
 vi.mock('~/services/admin-intake-api', () => ({
   verifyAdminIntakeSlug: vi.fn()
@@ -45,96 +43,8 @@ const showErrorCalls: unknown[] = []
 const seoMetaCalls: Array<Record<string, unknown>> = []
 const headEntries: Array<() => { link?: Array<{ rel?: string, href?: string }> }> = []
 
-/**
- * Minimal `useAsyncData` stand-in mirroring the Nuxt behaviors the page
- * relies on: computed keys, `options.watch`, a synchronous key watcher, and
- * handing the previous key's data to the new key while its refetch is still
- * pending so callers must gate on `status`.
- */
-type HarnessStatus = 'idle' | 'pending' | 'success' | 'error'
-
-interface HarnessRecord {
-  data: Ref<unknown>
-  error: Ref<unknown>
-  status: Ref<HarnessStatus>
-}
-
-const createUseAsyncDataHarness = () => {
-  const records = new Map<string, HarnessRecord>()
-
-  const createRecord = (initialData: unknown): HarnessRecord => ({
-    data: ref(initialData),
-    error: ref(null),
-    status: ref<HarnessStatus>('idle')
-  })
-
-  const run = async (record: HarnessRecord, handler: () => Promise<unknown>) => {
-    record.status.value = 'pending'
-
-    try {
-      record.data.value = await handler()
-      record.error.value = null
-      record.status.value = 'success'
-    } catch (error) {
-      record.error.value = error
-      record.data.value = undefined
-      record.status.value = 'error'
-    }
-  }
-
-  const useAsyncData = (
-    key: string | Ref<string>,
-    handler: () => Promise<unknown>,
-    options: { watch?: Array<unknown> } = {}
-  ) => {
-    const keyRef = isRef(key) ? computed(() => String(key.value)) : ref(String(key))
-    const initialRecord = records.get(keyRef.value) ?? createRecord(undefined)
-
-    records.set(keyRef.value, initialRecord)
-
-    const currentRecord = shallowRef(initialRecord)
-
-    watch(keyRef, () => {
-      const previousRecord = currentRecord.value
-      const nextRecord = records.get(keyRef.value) ?? createRecord(previousRecord.data.value)
-
-      records.set(keyRef.value, nextRecord)
-      currentRecord.value = nextRecord
-      void run(nextRecord, handler)
-    }, { flush: 'sync' })
-
-    for (const source of options.watch ?? []) {
-      watch(source, () => {
-        if (currentRecord.value.status.value === 'pending') {
-          return
-        }
-
-        void run(currentRecord.value, handler)
-      })
-    }
-
-    const initialRun = initialRecord.status.value === 'idle'
-      ? run(initialRecord, handler)
-      : Promise.resolve()
-
-    const result = {
-      data: computed({
-        get: () => currentRecord.value.data.value,
-        set: (value: unknown) => {
-          currentRecord.value.data.value = value
-        }
-      }),
-      error: computed(() => currentRecord.value.error.value),
-      status: computed(() => currentRecord.value.status.value)
-    }
-
-    return initialRun.then(() => result)
-  }
-
-  return { records, useAsyncData }
-}
-
 const { records: asyncDataRecords, useAsyncData } = createUseAsyncDataHarness()
+const useAsyncDataMock = vi.fn(useAsyncData)
 
 const createErrorStub = (input: { fatal?: boolean, statusCode?: number, statusMessage?: string }): Error & { fatal?: boolean, statusCode?: number } => {
   return Object.assign(new Error(input.statusMessage ?? ''), input)
@@ -158,7 +68,7 @@ Object.assign(globalThis, {
   showError: (error: unknown) => {
     showErrorCalls.push(error)
   },
-  useAsyncData,
+  useAsyncData: useAsyncDataMock,
   useHead: (entry: () => { link?: Array<{ rel?: string, href?: string }> }) => {
     headEntries.push(entry)
   },
@@ -225,6 +135,7 @@ const portalError = (statusCode: number, statusMessage: string) => {
 beforeEach(() => {
   routeState.slug = 'alpha-link'
   asyncDataRecords.clear()
+  useAsyncDataMock.mockClear()
   showErrorCalls.length = 0
   seoMetaCalls.length = 0
   headEntries.length = 0
@@ -244,6 +155,8 @@ describe('Admin intake route runtime', () => {
       portalApiBaseUrl: 'https://portal.solagree.test',
       fetcher: websitePortalFetcher
     })
+    expect([...asyncDataRecords.keys()]).toEqual(['admin-intake-slug:alpha-link'])
+    expect(useAsyncDataMock.mock.calls[0]?.[2]?.server).toBeUndefined()
     expect(getRenderedSlug(wrapper)).toBe('alpha-link')
   })
 
@@ -290,6 +203,7 @@ describe('Admin intake route runtime', () => {
 
     await settleAsyncData()
 
+    expect([...asyncDataRecords.keys()]).toEqual(['admin-intake-slug:alpha-link', 'admin-intake-slug:beta-link'])
     expect(getRenderedSlug(wrapper)).toBe('beta-link')
   })
 
@@ -348,6 +262,9 @@ describe('Admin intake route runtime', () => {
 
     expect(showErrorCalls).toHaveLength(1)
     expect(showErrorCalls[0]).toMatchObject({ statusCode: expectedStatusCode, fatal: true })
+    expect((showErrorCalls[0] as { statusMessage?: string }).statusMessage).toBe(expectedStatusCode === 404
+      ? undefined
+      : 'We could not verify this intake link right now. Please try again.')
     expect(wrapper.find('.admin-intake-page-stub').exists()).toBe(false)
   })
 
@@ -398,6 +315,9 @@ describe('Admin intake route runtime', () => {
 
     expect(routeErrors).toHaveLength(1)
     expect(routeErrors[0]).toMatchObject({ statusCode: expectedStatusCode, fatal: true })
+    expect((routeErrors[0] as { statusMessage?: string }).statusMessage).toBe(expectedStatusCode === 404
+      ? undefined
+      : 'We could not verify this intake link right now. Please try again.')
     expect(showErrorCalls).toHaveLength(0)
     expect(wrapper.find('.admin-intake-page-stub').exists()).toBe(false)
   })
