@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
     "preview": "nuxt preview --host solagree.local --port 3003",
-    "pregenerate": "npm run validate:resource-content",
+    "pregenerate": "npm run validate:resource-content && node scripts/contracts.mjs check --manifest-only",
     "validate:resource-content": "node scripts/validate-resource-content.mjs",
     "verify:sitemap": "node scripts/verify-sitemap.mjs",
     "verify:co-branded-noindex-nginx": "node scripts/verify-nginx-co-branded-noindex.mjs",
