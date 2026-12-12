@@ -43,6 +43,10 @@ export const getPublicWebinar = async (baseUrl: string, id: string, fetcher: Por
 export const getWebinarLiveRegistrationUrl = (baseUrl: string, id: string): string =>
   `${normalizePortalApiBaseUrl(baseUrl)}${publicEndpoint}/${encodeURIComponent(id)}/register`
 
+/** Builds the recording URL from the access path already validated by the catalog service. */
+export const getWebinarRecordingUrl = (baseUrl: string, accessPath: string): string =>
+  `${normalizePortalApiBaseUrl(baseUrl)}${accessPath}`
+
 /** Captures the lead against the event identity and returns a validated, same-Portal access route. */
 export const requestWebinarAccess = async (
   id: string,

@@ -1,14 +1,13 @@
 import { getCurrentScope, onScopeDispose } from 'vue'
-import { websitePortalFetcher } from '~/services/portal-api'
+import { usePortalApi } from '~/composables/usePortalApi'
 
 export const usePortalFormSubmissionOptions = () => {
-  const runtimeConfig = useRuntimeConfig()
+  const portalApi = usePortalApi()
   const controller = new AbortController()
   if (getCurrentScope()) onScopeDispose(() => controller.abort())
 
   return {
-    portalApiBaseUrl: runtimeConfig.public.portalApiBaseUrl,
-    fetcher: websitePortalFetcher,
+    ...portalApi,
     signal: controller.signal
   } as const
 }
