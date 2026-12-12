@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CoBrandedPageRenderer from '~/components/co-branded/CoBrandedPageRenderer.vue'
+import { createPortalRouteError, usePortalRouteError } from '~/composables/usePortalRouteError'
 import { fetchCoBrandedPageConfig } from '~/services/co-branded-page-api'
-import { getPortalRouteErrorDetails } from '~/services/portal-api'
 import type { CoBrandedPageRenderMode } from '~/types/co-branded-page'
 
 const CO_BRANDED_UNAVAILABLE_STATUS_MESSAGE = 'We could not load this Solagree partner page right now. Please try again.'
@@ -28,21 +28,6 @@ const runtimeConfig = useRuntimeConfig()
 const slug = computed(() => String(route.params.slug || '').trim())
 const asyncDataKey = computed(() => `co-branded-page:${props.pageType}:${props.mode}:${slug.value}`)
 
-/**
- * Converts a portal lookup failure into the route error that should be
- * surfaced: a 404 only when the portal confirmed the slug is missing, and the
- * preserved upstream status (or a 502/500 fallback) for everything else.
- */
-const createCoBrandedRouteError = (error: unknown) => {
-  return createError({
-    ...getPortalRouteErrorDetails(error, {
-      fallbackStatusCode: CO_BRANDED_FALLBACK_STATUS_CODE,
-      unavailableStatusMessage: CO_BRANDED_UNAVAILABLE_STATUS_MESSAGE
-    }),
-    fatal: true
-  })
-}
-
 const {
   data: coBrandedPage,
   error: lookupError,
@@ -63,7 +48,10 @@ const {
 
       return config
     } catch (lookupError) {
-      throw createCoBrandedRouteError(lookupError)
+      throw createPortalRouteError(lookupError, {
+        fallbackStatusCode: CO_BRANDED_FALLBACK_STATUS_CODE,
+        unavailableStatusMessage: CO_BRANDED_UNAVAILABLE_STATUS_MESSAGE
+      })
     }
   },
   {
@@ -91,15 +79,7 @@ const routeError = computed(() => {
   })
 })
 
-if (routeError.value) {
-  throw routeError.value
-}
-
-watch(routeError, (coBrandedError) => {
-  if (coBrandedError) {
-    showError(coBrandedError)
-  }
-})
+usePortalRouteError(routeError)
 
 const routeClass = computed(() => ['co-branded-page-route', props.wrapperClass].filter(Boolean))
 const isCoBrandedPageLoading = computed(() => status.value === 'idle' || status.value === 'pending')

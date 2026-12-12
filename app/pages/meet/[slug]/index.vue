@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import AdminIntakePage from '~/components/admin-intake/AdminIntakePage.vue'
 import { usePortalApi } from '~/composables/usePortalApi'
+import { createPortalRouteError, usePortalRouteError } from '~/composables/usePortalRouteError'
 import { verifyAdminIntakeSlug } from '~/services/admin-intake-api'
 import type { AdminIntakeSlugVerification } from '~/services/admin-intake-api'
-import { getPortalRouteErrorDetails } from '~/services/portal-api'
 
 const VERIFICATION_UNAVAILABLE_STATUS_MESSAGE = 'We could not verify this intake link right now. Please try again.'
 const VERIFICATION_FALLBACK_STATUS_CODE = 502
@@ -12,20 +12,6 @@ const route = useRoute()
 const portalApi = usePortalApi()
 const slug = computed(() => String(route.params.slug || '').trim())
 const asyncDataKey = computed(() => `admin-intake-slug:${slug.value}`)
-
-/**
- * Converts a portal verification failure into the route error that should be
- * surfaced, never labelling an upstream failure as a missing slug.
- */
-const createVerificationRouteError = (error: unknown) => {
-  return createError({
-    ...getPortalRouteErrorDetails(error, {
-      fallbackStatusCode: VERIFICATION_FALLBACK_STATUS_CODE,
-      unavailableStatusMessage: VERIFICATION_UNAVAILABLE_STATUS_MESSAGE
-    }),
-    fatal: true
-  })
-}
 
 const {
   data: slugVerification,
@@ -37,7 +23,10 @@ const {
     try {
       return await verifyAdminIntakeSlug(slug.value, portalApi)
     } catch (portalError) {
-      throw createVerificationRouteError(portalError)
+      throw createPortalRouteError(portalError, {
+        fallbackStatusCode: VERIFICATION_FALLBACK_STATUS_CODE,
+        unavailableStatusMessage: VERIFICATION_UNAVAILABLE_STATUS_MESSAGE
+      })
     }
   },
   {
@@ -79,15 +68,7 @@ const routeError = computed(() => {
   return null
 })
 
-if (routeError.value) {
-  throw routeError.value
-}
-
-watch(routeError, (intakeRouteError) => {
-  if (intakeRouteError) {
-    showError(intakeRouteError)
-  }
-})
+usePortalRouteError(routeError)
 
 /**
  * Gating on `status === 'success'` guarantees the form only renders for the

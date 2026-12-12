@@ -2,81 +2,16 @@
 import WatchWebinarForm from '~/components/webinar/WatchWebinarForm.vue'
 import WebinarVideoFrame from '~/components/webinar/WebinarVideoFrame.vue'
 import { usePortalApi } from '~/composables/usePortalApi'
-import { formatWebinarDate, getPublicWebinar, getWebinarLiveRegistrationUrl, getWebinarRecordingUrl, resolveWebinarAccess } from '~/services/webinar-catalog-api'
-import { getPortalErrorStatusCode } from '~/services/portal-api'
+import { useWebinarAccess } from '~/composables/useWebinarAccess'
+import { formatWebinarDate, getPublicWebinar, getWebinarLiveRegistrationUrl } from '~/services/webinar-catalog-api'
 
 const route = useRoute()
 const portalApi = usePortalApi()
 const id = computed(() => String(route.params.id))
-const recordingSrc = ref('')
-const recordingRegion = ref<HTMLElement | null>(null)
-const accessRecoveryMessage = ref('')
 const { data: webinar, status, error, refresh } = await useAsyncData(() => `public-webinar-${id.value}`, () =>
   getPublicWebinar(portalApi.portalApiBaseUrl, id.value, portalApi.fetcher), { server: false })
-watch(id, () => {
-  recordingSrc.value = ''
-  accessRecoveryMessage.value = ''
-})
+const { recordingSrc, recordingRegion, accessRecoveryMessage, unlockRecording, openRecording } = useWebinarAccess(id)
 
-const unlockRecording = async (accessPath: string): Promise<void> => {
-  recordingSrc.value = getWebinarRecordingUrl(portalApi.portalApiBaseUrl, accessPath)
-  await nextTick()
-  recordingRegion.value?.focus()
-}
-
-// Keep the capability out of anchor URLs that analytics may collect as outbound links.
-const openRecording = (): void => {
-  window.open(recordingSrc.value, '_blank', 'noopener,noreferrer')
-}
-
-const consumeAccessToken = (): string | null | undefined => {
-  const hash = window.location.hash
-  if (!hash) return undefined
-
-  const parameters = new URLSearchParams(hash.slice(1))
-  if (!parameters.has('access_token')) return undefined
-
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`)
-  return parameters.get('access_token') || null
-}
-
-let accessRequest = 0
-const resolveFragmentAccess = async (): Promise<void> => {
-  const token = consumeAccessToken()
-  if (token === undefined) return
-  const request = ++accessRequest
-  recordingSrc.value = ''
-  accessRecoveryMessage.value = ''
-  if (token === null) {
-    accessRecoveryMessage.value = 'We could not verify this access link. Submit the form below to request a new one.'
-    return
-  }
-
-  const webinarId = id.value
-  try {
-    const access = await resolveWebinarAccess(webinarId, token, portalApi)
-    if (id.value === webinarId && request === accessRequest) await unlockRecording(access.accessPath)
-  } catch (error: unknown) {
-    if (id.value !== webinarId || request !== accessRequest) return
-    accessRecoveryMessage.value = getPortalErrorStatusCode(error) === 410
-      ? 'This access link has expired. Submit the form below to request another viewing link.'
-      : 'We could not verify this access link. Submit the form below to request a new one.'
-  }
-}
-
-// Hash-only email navigation reuses this page rather than mounting it again.
-const handleHashChange = (): void => { void resolveFragmentAccess() }
-watch(() => route.fullPath, () => {
-  if (import.meta.client) handleHashChange()
-}, { flush: 'post' })
-onMounted(() => {
-  window.addEventListener('hashchange', handleHashChange)
-  handleHashChange()
-})
-onBeforeUnmount(() => {
-  accessRequest++
-  window.removeEventListener('hashchange', handleHashChange)
-})
 useSolagreeSeo({
   title: () => webinar.value?.title || 'Webinar',
   description: () => webinar.value?.description || 'Join a Solagree webinar.',
