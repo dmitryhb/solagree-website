@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { get, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -239,19 +240,29 @@ http {
       ['/category/guides', '/faq'],
       ['/c/intake-slug', '/meet/intake-slug'],
       ['/c/intake-slug?ref=a', '/meet/intake-slug?ref=a'],
+      ['/c/intake-slug?', '/meet/intake-slug?'],
+      ['/c/week%3Fone', '/meet/week%3Fone'],
+      ["/c/week%23one?source=guest's", "/meet/week%23one?source=guest's"],
+      ['/c/week%3Fone?ref=a%26b&name=two%20words&ref=c&returnTo=%2Fwelcome', '/meet/week%3Fone?ref=a%26b&name=two%20words&ref=c&returnTo=%2Fwelcome'],
       ['/c/intake-slug/thank-you', '/meet/intake-slug/thank-you'],
       ['/%63//intake-slug/thank-you?ref=a%26b&ref=c%23d&empty=&flag', '/meet/intake-slug/thank-you?ref=a%26b&ref=c%23d&empty=&flag'],
+      ['/%63//week%23one%253F/thank-you?ref=a%26b&name=two+words&ref=c%23d&empty=&flag', '/meet/week%23one%253F/thank-you?ref=a%26b&name=two+words&ref=c%23d&empty=&flag'],
       ['/site-map', '/sitemap.xml'],
       ['/site-map/?source=legacy', '/sitemap.xml']
     ]) {
-      const response = await fetch(`${baseUrl}${path}`, { headers: { authorization }, redirect: 'manual' })
-      assert.equal(response.status, 301, `${path} must preserve its HTTP redirect`)
-      const locationHeader = response.headers.get('location')
+      // Send the original request target, including an empty query delimiter.
+      const response = await new Promise<IncomingMessage>((resolve, reject) => {
+        get(baseUrl, { path, headers: { authorization } }, resolve).once('error', reject)
+      })
+      response.resume()
+      assert.equal(response.statusCode, 301, `${path} must preserve its HTTP redirect`)
+      const locationHeader = response.headers.location
       assert.ok(locationHeader, `${path} must return a Location header`)
       const location = new URL(locationHeader, baseUrl)
       assert.equal(location.hostname, new URL(baseUrl).hostname, `${path} must redirect on the same host`)
-      assert.equal(location.href, `${location.origin}${target}`, `${path} must preserve its redirect target`)
-      assert.equal(response.headers.get('x-robots-tag'), null, `${path} must not acquire intake noindex`)
+      const locationPath = locationHeader.startsWith('/') ? locationHeader : locationHeader.slice(location.origin.length)
+      assert.equal(locationPath, target, `${path} must preserve its redirect target`)
+      assert.equal(response.headers['x-robots-tag'], undefined, `${path} must not acquire intake noindex`)
     }
 
     for (const path of ['/%67o/example', '/meet/unknown-slug', '/m%65et/unknown-slug/thank-you']) {

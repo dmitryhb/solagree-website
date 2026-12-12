@@ -67,10 +67,12 @@ test('retains the server-only sitemap redirect', () => {
   assert.match(nginxConfig, /location = \/site-map\/ \{ return 301 "\/sitemap\.xml"; \}/)
 })
 
-test('keeps normalized consult aliases in nginx and forwards the query once', () => {
+test('keeps normalized consult aliases in nginx and escapes the suffix before forwarding the raw query', () => {
   assert.equal(findLegacyRedirectTarget('/c/intake-slug'), undefined)
   assert.equal(findLegacyRedirectTarget('/c/intake-slug/thank-you'), undefined)
-  assert.match(nginxConfig, /location ~ \^\/c\/\(\.\*\)\$ \{ return 301 "\/meet\/\$1\$is_args\$args"; \}/)
+  assert.match(nginxConfig, /location ~ \^\/c\/\(\.\*\)\$ \{/)
+  assert.match(nginxConfig, /if \(\$request_uri ~ "\^\[\^\?\]\*\(\\\?\.\*\)\$"\) \{\s+set \$legacy_consult_query \$1;/)
+  assert.match(nginxConfig, /rewrite \^\/c\/\(\.\*\)\$ \$uri\?\$1\?;\s+set \$legacy_consult_suffix \$args;\s+set \$args \$legacy_consult_args;\s+return 301 "\/meet\/\$legacy_consult_suffix\$legacy_consult_query";/)
 })
 
 test('does not create redirect loops for canonical destinations', () => {

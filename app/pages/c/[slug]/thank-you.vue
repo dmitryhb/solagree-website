@@ -1,17 +1,11 @@
 <script setup lang="ts">
+import { useLegacyConsultRedirect } from '~/composables/useLegacyConsultRedirect'
+
 definePageMeta({
   appShell: 'bare'
 })
 
-const route = useRoute()
-const slug = computed(() => String(route.params.slug || '').trim())
-
-await navigateTo({
-  path: `/meet/${encodeURIComponent(slug.value)}/thank-you`,
-  query: route.query
-}, {
-  redirectCode: 301
-})
+await useLegacyConsultRedirect('/thank-you')
 </script>
 
 <template>
