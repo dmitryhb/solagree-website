@@ -1,5 +1,9 @@
-import { sitemapRoutes } from '~/data/sitemap-routes'
-import { renderSitemapXml } from '~/utils/sitemap-xml'
+import { legalNavItems } from '#shared/data/legal-navigation'
+import { publishedArticles } from '#shared/data/resource-content'
+import { buildSitemapRoutes } from '#shared/sitemap/sitemap-routes'
+import { renderSitemapXml } from '#shared/sitemap/sitemap-xml'
+
+const sitemapRoutes = buildSitemapRoutes(legalNavItems, publishedArticles)
 
 export default defineEventHandler((event) => {
   const runtimeConfig = useRuntimeConfig(event)

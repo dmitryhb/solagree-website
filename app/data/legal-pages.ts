@@ -1,23 +1,7 @@
-import type { LegalContentBlock, LegalListItem, LegalNavItem, LegalPageContent, LegalSlug } from '~/types/legal'
+import type { LegalContentBlock, LegalListItem, LegalPageContent, LegalSlug } from '~/types/legal'
 import { contactEmail } from '~/data/contact'
 
-export const legalNavItems: LegalNavItem[] = [
-  {
-    label: 'Terms of Service',
-    slug: 'terms-of-service',
-    to: '/legal/terms-of-service'
-  },
-  {
-    label: 'Privacy Policy',
-    slug: 'privacy-policy',
-    to: '/legal/privacy-policy'
-  },
-  {
-    label: 'Accessibility',
-    slug: 'accessibility',
-    to: '/legal/accessibility'
-  }
-]
+export { legalNavItems } from '#shared/data/legal-navigation'
 
 const pendingLegalApproval = 'Pending legal approval'
 

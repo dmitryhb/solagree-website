@@ -1,10 +1,7 @@
 import { createJiti } from 'jiti'
 
-const jiti = createJiti(import.meta.url, {
-  alias: {
-    '#shared': new URL('../shared', import.meta.url).pathname
-  }
-})
+const jiti = createJiti(import.meta.url)
+const { resourceContentEntries } = jiti('../shared/data/resource-content/entries.ts')
+const { validateResourceContentEntries } = jiti('../shared/resource-content-validation.ts')
 
-// Loading the source executes its validation before a production build starts.
-jiti('../app/data/resource-content.ts')
+validateResourceContentEntries(resourceContentEntries)
