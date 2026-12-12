@@ -2,20 +2,39 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 interface PhoneFieldExpectation {
   selector: string
+  accessibleName: string
   required: boolean
   validFormats: string[]
 }
 
-const unexpectedSubmissionRequests = (page: Page) => {
-  const requests: string[] = []
+const observeFormRequests = (page: Page, baseURL: string | undefined) => {
+  const unexpectedRequests: string[] = []
+  const routeCaptureURL = new URL('/api/marketing-origin/capture', baseURL).href
+  let loadingForm = false
 
   page.on('request', (request) => {
-    if (['POST', 'PUT', 'PATCH'].includes(request.method())) {
-      requests.push(`${request.method()} ${request.url()}`)
+    const method = request.method()
+    const url = request.url()
+    // The attribution plugin captures the route during hydration, before form interaction.
+    if (loadingForm && method === 'POST' && url === routeCaptureURL && request.resourceType() === 'fetch') return
+
+    if (['POST', 'PUT', 'PATCH'].includes(method)) {
+      unexpectedRequests.push(`${method} ${url}`)
     }
   })
 
-  return requests
+  return {
+    unexpectedRequests,
+    async navigate(path: string) {
+      loadingForm = true
+      try {
+        await page.goto(path)
+        await waitForHydration(page)
+      } finally {
+        loadingForm = false
+      }
+    }
+  }
 }
 
 const patternConsoleErrors = (page: Page) => {
@@ -42,6 +61,11 @@ const expectNativePhoneValidation = async (
   expectation: PhoneFieldExpectation,
   label: string
 ) => {
+  await expect(input).toBeVisible()
+  await expect(input).toHaveAccessibleName(expectation.accessibleName)
+  await expect(input).toHaveAttribute('type', 'tel')
+  await expect(input).toHaveAttribute('inputmode', 'tel')
+
   for (const phoneNumber of expectation.validFormats) {
     await input.fill(phoneNumber)
     await expect(input).toHaveValue(phoneNumber)
@@ -92,14 +116,15 @@ const expectNativePhoneValidation = async (
   })
 }
 
-test('application and consult phone inputs enforce their existing formats in Chromium', async ({ page }) => {
-  const submissions = unexpectedSubmissionRequests(page)
+test('application and consult phone inputs enforce their existing formats in Chromium', async ({ page, baseURL }) => {
+  const { navigate, unexpectedRequests } = observeFormRequests(page, baseURL)
   const consoleErrors = patternConsoleErrors(page)
   const cases: Array<{ path: string, phone: PhoneFieldExpectation }> = [
     {
       path: '/attorney-application',
       phone: {
         selector: '#attorney-phone',
+        accessibleName: 'Phone Number',
         required: true,
         validFormats: ['1-415-555-1234', '+1 415.555 1234', '(415) 555-1234']
       }
@@ -108,6 +133,7 @@ test('application and consult phone inputs enforce their existing formats in Chr
       path: '/cdfa-application',
       phone: {
         selector: '#cdfa-phone',
+        accessibleName: 'Phone Number',
         required: true,
         validFormats: ['415-555-1234', '(415) 555-1234']
       }
@@ -116,6 +142,7 @@ test('application and consult phone inputs enforce their existing formats in Chr
       path: '/book-an-attorney-consult',
       phone: {
         selector: '#consult-phone',
+        accessibleName: 'Phone',
         required: true,
         validFormats: ['415-555-1234', '(415) 555-1234']
       }
@@ -123,19 +150,16 @@ test('application and consult phone inputs enforce their existing formats in Chr
   ]
 
   for (const { path, phone } of cases) {
-    await page.goto(path)
-    await waitForHydration(page)
-    const input = page.locator(phone.selector)
-    await expect(input).toBeVisible()
-    await expectNativePhoneValidation(input, phone, path)
+    await navigate(path)
+    await expectNativePhoneValidation(page.locator(phone.selector), phone, path)
+    expect(unexpectedRequests).toEqual([])
   }
 
-  expect(submissions).toEqual([])
   expect(consoleErrors).toEqual([])
 })
 
-test('co-branded consult phone inputs preserve optional native validation in Chromium', async ({ page }) => {
-  const submissions = unexpectedSubmissionRequests(page)
+test('co-branded consult phone inputs preserve optional native validation in Chromium', async ({ page, baseURL }) => {
+  const { navigate, unexpectedRequests } = observeFormRequests(page, baseURL)
   const consoleErrors = patternConsoleErrors(page)
 
   await page.route('**/api/public/*co-branded-pages/*', async (route) => {
@@ -151,21 +175,20 @@ test('co-branded consult phone inputs preserve optional native validation in Chr
   })
 
   for (const path of ['/go/phone-qa', '/cdfa/go/phone-qa']) {
-    await page.goto(path)
-    await waitForHydration(page)
+    await navigate(path)
     await page.locator('.co-branded-page__hero-cta').click()
 
-    const input = page.locator('#co-branded-phone')
-    await expect(input).toBeVisible()
-    await expectNativePhoneValidation(input, {
+    const phone = {
       selector: '#co-branded-phone',
+      accessibleName: 'Phone (optional)',
       required: false,
       validFormats: ['415-555-1234', '(415) 555-1234']
-    }, path)
+    }
+    await expectNativePhoneValidation(page.locator(phone.selector), phone, path)
 
     await page.locator('.co-branded-consult-modal__close').click()
+    expect(unexpectedRequests).toEqual([])
   }
 
-  expect(submissions).toEqual([])
   expect(consoleErrors).toEqual([])
 })
