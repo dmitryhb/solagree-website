@@ -1,5 +1,5 @@
 import { useDailyAnalyticsAttempt } from '~/composables/useDailyAnalyticsAttempt'
-import { resolveCaseQualifierHostConfig, resolveCaseQualifierResultViewForHost } from '~/data/case-qualifier-host'
+import { resolveCaseQualifierHostConfig, resolveCaseQualifierResultViewForHost } from '~/utils/case-qualifier-host'
 import type {
   CaseQualifierCompletedEvent,
   CaseQualifierCriterionId,
@@ -11,7 +11,7 @@ import type {
   CaseQualifierResetEvent,
   CaseQualifierResultCta,
   CaseQualifierStartedEvent
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 import {
   buildHostEventContext,
   dispatchHostEvent,

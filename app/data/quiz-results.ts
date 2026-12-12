@@ -1,4 +1,4 @@
-import type { QuizResultViewModel } from '~/data/quiz-types'
+import type { QuizResultViewModel } from '~/types/quiz'
 
 /** The single recommendation displayed after every completed quiz path. */
 export const solagreeQuizResultContent = {

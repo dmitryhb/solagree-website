@@ -6,7 +6,7 @@ import type {
   QuizQuestionId,
   QuizQuestionValue,
   QuizSessionPhase
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import { isRecord } from '~/utils/guards'
 
 /** Checks whether a value names a question in the current schema. */

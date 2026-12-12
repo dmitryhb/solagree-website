@@ -3,7 +3,7 @@ import {
   solagreeCaseQualifierSchemaVersion,
   solagreeCaseQualifierStorageKey
 } from '~/data/case-qualifier'
-import type { CaseQualifierCriterionId, CaseQualifierPersistedSession } from '~/data/case-qualifier-types'
+import type { CaseQualifierCriterionId, CaseQualifierPersistedSession } from '~/types/case-qualifier'
 import {
   evaluateCaseQualifierAnswers,
   getCaseQualifierProgressValue,

@@ -6,7 +6,7 @@ import {
   solagreeCaseQualifierCriterionWeightMap,
   solagreeCaseQualifierTotalWeight
 } from '../app/data/case-qualifier-schema'
-import type { CaseQualifierCriterionId } from '../app/data/case-qualifier-types'
+import type { CaseQualifierCriterionId } from '../app/types/case-qualifier'
 import {
   evaluateCaseQualifierAnswers,
   getCaseQualifierOutcome,

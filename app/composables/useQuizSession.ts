@@ -7,7 +7,7 @@ import type {
   QuizQuestionId,
   QuizQuestionValue,
   QuizSessionPhase
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import {
   coerceQuizCurrentQuestionId,
   getNextQuizQuestionId,

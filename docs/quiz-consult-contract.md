@@ -4,7 +4,7 @@ This document records the current website-to-Portal contract for stored quiz ans
 
 ## Current inclusion behavior
 
-- `app/composables/useQuizSession.ts` stores v2 quiz sessions in `localStorage` under `solagree.quiz.session.v1`. The persisted shape in `app/data/quiz-types.ts` contains the phase, current question, answers, and progress. It has no creation, completion, or expiry timestamp.
+- `app/composables/useQuizSession.ts` stores v2 quiz sessions in `localStorage` under `solagree.quiz.session.v1`. The persisted shape in `app/types/quiz.ts` contains the phase, current question, answers, and progress. It has no creation, completion, or expiry timestamp.
 - `app/utils/quiz-navigation.ts` accepts the current v2 format and the supported v1 format. It migrates v1 `complete` to v2 `result`, validates answers against `app/data/quiz-schema.ts`, removes unknown questions and option IDs, deduplicates multi-select values, and prunes answers for hidden questions.
 - `app/utils/consult-quiz-answers.ts` uses that same parser. A valid partial (`question`) or completed (`result`, including migrated v1 `complete`) session contributes all normalized visible answers. Malformed JSON, unsupported versions/phases, invalid answer shapes, and localStorage access errors contribute no answers.
 - `app/components/consult/ConsultRequestForm.vue` reads the snapshot when the consult form is submitted. `app/services/consult-request-api.ts` sends the resulting `quizAnswers` list without changing its shape. `shared/types/consult-request.ts` defines each entry as question ID, canonical question text, schema-backed value, and canonical answer labels; it contains no session phase or timestamp.

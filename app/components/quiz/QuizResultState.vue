@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuizResultViewModel } from '~/data/quiz-types'
+import type { QuizResultViewModel } from '~/types/quiz'
 import { appendReferralToHref } from '~/utils/referral'
 
 const props = defineProps<{

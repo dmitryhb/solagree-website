@@ -3,7 +3,7 @@ import type {
   QuizQuestionDefinition,
   QuizQuestionValue,
   QuizResultViewModel
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 
 const props = defineProps<{
   progress: number

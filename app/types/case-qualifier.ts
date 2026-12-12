@@ -5,7 +5,7 @@ import type {
   HostCtaTargetConfig,
   HostEventContext,
   HostRuntimeConfig
-} from '~/utils/host-integration'
+} from '~/types/host-integration'
 
 export type CaseQualifierCriterionId =
   | 'cost-limitations'

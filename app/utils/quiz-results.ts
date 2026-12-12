@@ -7,7 +7,7 @@ import type {
   QuizInternalTag,
   QuizOpenPolicy,
   QuizResultViewModel
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 
 /**
  * Builds structured metadata used by quiz analytics and result routing.

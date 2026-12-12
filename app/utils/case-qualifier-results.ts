@@ -8,7 +8,7 @@ import type {
   CaseQualifierEvaluation,
   CaseQualifierOutcomeId,
   CaseQualifierResultViewModel
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 
 /** Resolves the approved assessment tier for a weighted score. */
 export const getCaseQualifierOutcome = (score: number): CaseQualifierOutcomeId | null => {

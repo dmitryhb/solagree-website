@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuizOption } from '~/data/quiz-types'
+import type { QuizOption } from '~/types/quiz'
 
 const props = defineProps<{
   name: string

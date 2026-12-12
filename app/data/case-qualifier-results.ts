@@ -1,4 +1,4 @@
-import type { CaseQualifierOutcomeId, CaseQualifierResultViewModel } from '~/data/case-qualifier-types'
+import type { CaseQualifierOutcomeId, CaseQualifierResultViewModel } from '~/types/case-qualifier'
 
 export const solagreeCaseQualifierResultContent = {
   'possible-fit': {

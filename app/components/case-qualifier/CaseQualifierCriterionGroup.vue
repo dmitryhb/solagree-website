@@ -2,7 +2,7 @@
 import type {
   CaseQualifierCriterionGroupDefinition,
   CaseQualifierCriterionId
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 
 const props = defineProps<{
   group: CaseQualifierCriterionGroupDefinition

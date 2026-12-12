@@ -2,7 +2,7 @@ import type {
   CaseQualifierCriterionDefinition,
   CaseQualifierCriterionGroupDefinition,
   CaseQualifierCriterionId
-} from '~/data/case-qualifier-types'
+} from '~/types/case-qualifier'
 
 export const solagreeCaseQualifierCriterionGroups = [
   {

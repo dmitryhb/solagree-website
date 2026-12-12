@@ -1,5 +1,5 @@
 import { useDailyAnalyticsAttempt } from '~/composables/useDailyAnalyticsAttempt'
-import { resolveQuizHostConfig, resolveQuizResultViewForHost } from '~/data/quiz-host'
+import { resolveQuizHostConfig, resolveQuizResultViewForHost } from '~/utils/quiz-host'
 import type {
   QuizCtaClickedEvent,
   QuizHostConfigInput,
@@ -9,7 +9,7 @@ import type {
   QuizQuestionViewedEvent,
   QuizResetEvent,
   QuizResultCta
-} from '~/data/quiz-types'
+} from '~/types/quiz'
 import type { useQuizSession } from '~/composables/useQuizSession'
 import {
   buildHostEventContext,

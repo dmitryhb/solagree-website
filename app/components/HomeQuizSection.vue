@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SolagreeQuizEmbed from '~/components/quiz/SolagreeQuizEmbed.vue'
-import type { QuizHostConfigInput } from '~/data/quiz-types'
+import type { QuizHostConfigInput } from '~/types/quiz'
 
 const homeQuizHostConfig: QuizHostConfigInput = {
   hostId: 'homepage-quiz',

@@ -1,4 +1,4 @@
-import type { QuizOpenPolicy } from '~/data/quiz-types'
+import type { QuizOpenPolicy } from '~/types/quiz'
 
 export const solagreeQuizOpenPolicies: readonly QuizOpenPolicy[] = [
   {
