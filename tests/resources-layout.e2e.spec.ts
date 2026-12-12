@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test'
+import { resourceContentEntries } from '../shared/data/resource-content/entries'
+import type { ResourceContentEntry } from '../shared/types/resource-content'
 
 const blogPath = '/blog'
+const resourceCatalogue: readonly ResourceContentEntry[] = resourceContentEntries
+const publishedArticles = resourceCatalogue
+  .filter(entry => entry.kind === 'article' && entry.status === 'published')
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+const featuredArticle = publishedArticles.find(article => article.featured) ?? publishedArticles[0]
+const latestArticles = publishedArticles.filter(article => article.slug !== featuredArticle?.slug)
 
 test('keeps the desktop featured image inside its card without overlapping the copy', async ({ page }) => {
   for (const width of [1440, 1051, 901]) {
@@ -64,10 +72,21 @@ test('matches the Figma Latest Article cards and exposes resource links in the f
     await page.setViewportSize({ height: 1000, width })
     await page.goto(blogPath, { waitUntil: 'domcontentloaded' })
 
-    const cards = page.locator('.blog-card')
-    await expect(cards).toHaveCount(4)
+    const latestRegion = page.getByRole('region', { name: 'Latest Articles', exact: true })
+    await expect(latestRegion).toBeVisible()
+    await expect(page.locator('.blog-card')).toHaveCount(latestArticles.length)
+    const cards = latestRegion.locator('.blog-card')
+    await expect(cards).toHaveCount(latestArticles.length)
     await expect(cards.locator('.blog-card__date')).toHaveCount(0)
-    await expect(cards.locator('.blog-card__category')).toHaveCount(4)
+    await expect(cards.locator('.blog-card__category')).toHaveCount(latestArticles.length)
+
+    for (const [index, article] of latestArticles.entries()) {
+      const card = cards.nth(index)
+      const expectedHref = `${blogPath}/${article.slug}`
+      const titleLink = card.locator('.blog-card__title').getByRole('link', { name: article.title, exact: true })
+      await expect(titleLink).toHaveAttribute('href', expectedHref)
+      await expect(card.locator('.blog-card__media-link')).toHaveAttribute('href', expectedHref)
+    }
 
     const cardStyles = await cards.evaluateAll(items => items.map(card => {
       const media = card.querySelector<HTMLElement>('.blog-media')
