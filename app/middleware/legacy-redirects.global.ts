@@ -1,4 +1,4 @@
-import { findLegacyRedirectTarget } from '~/data/legacy-redirects'
+import { findLegacyRedirectTarget } from '~/utils/legacy-redirects'
 
 export default defineNuxtRouteMiddleware((to) => {
   const redirectTarget = findLegacyRedirectTarget(to.path)

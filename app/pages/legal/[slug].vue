@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LegalPage from '~/components/legal/LegalPage.vue'
-import { isLegalSlug, legalPages } from '~/data/legal-pages'
+import { legalPages } from '~/data/legal-page-content'
+import { isLegalSlug } from '~/utils/legal'
 
 const route = useRoute()
 const slug = String(route.params.slug)

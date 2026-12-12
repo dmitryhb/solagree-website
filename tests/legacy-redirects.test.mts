@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { findLegacyRedirectTarget } from '../app/data/legacy-redirects.ts'
+import { findLegacyRedirectTarget } from '../app/utils/legacy-redirects.ts'
 
 const nginxConfig = readFileSync(resolve(process.cwd(), 'config/nginx/legacy-redirects.conf'), 'utf8')
 

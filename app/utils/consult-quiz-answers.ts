@@ -10,7 +10,7 @@ import {
   parseQuizSessionSnapshot
 } from '~/utils/quiz-navigation'
 
-function getAnswerLabels(questionId: QuizQuestionId, value: QuizQuestionValue | undefined): string[] {
+const getAnswerLabels = (questionId: QuizQuestionId, value: QuizQuestionValue | undefined): string[] => {
   const question = solagreeQuizQuestionMap[questionId]
   const values = Array.isArray(value) ? value : value ? [value] : []
 
@@ -23,7 +23,7 @@ function getAnswerLabels(questionId: QuizQuestionId, value: QuizQuestionValue | 
 /**
  * Builds the consult request answer list from a supported, schema-valid quiz session.
  */
-export function getConsultQuizAnswersFromSnapshot(value: unknown): ConsultRequestQuizAnswer[] {
+export const getConsultQuizAnswersFromSnapshot = (value: unknown): ConsultRequestQuizAnswer[] => {
   const snapshot = parseQuizSessionSnapshot(value)
 
   if (!snapshot) {
@@ -54,9 +54,9 @@ export function getConsultQuizAnswersFromSnapshot(value: unknown): ConsultReques
 /**
  * Reads the persisted quiz session and builds a safe answer snapshot for consult request submission.
  */
-export function getStoredConsultQuizAnswers(
+export const getStoredConsultQuizAnswers = (
   storage?: Pick<Storage, 'getItem'> | null
-): ConsultRequestQuizAnswer[] {
+): ConsultRequestQuizAnswer[] => {
   let snapshotStorage = storage
 
   if (snapshotStorage === undefined) {

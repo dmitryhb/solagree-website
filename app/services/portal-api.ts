@@ -1,4 +1,8 @@
+import { getPortalErrorStatusCode } from '~/utils/http-status'
 import { prepareWebsiteMarketingSubmission } from './marketing-origin'
+
+export { getPortalErrorStatusCode }
+
 const DEFAULT_PORTAL_SUBMISSION_ERROR_MESSAGE = 'We could not submit your request. Please try again.'
 const PORTAL_API_CONFIG_ERROR_MESSAGE = 'Portal API base URL is not configured. Set NUXT_PUBLIC_PORTAL_API_BASE_URL to an http or https origin, without a path, query, fragment, or credentials.'
 export const DEFAULT_PORTAL_REQUEST_TIMEOUT_MS = 15_000
@@ -141,20 +145,6 @@ export const websitePortalFetcher = async <TResponse>(
 
 export const isPortalApiConfigurationError = (error: unknown): error is PortalApiConfigurationError => {
   return error instanceof PortalApiConfigurationError
-}
-
-/**
- * Reads an HTTP status from Nuxt/fetch failures without assuming an error
- * shape for network or native failures.
- */
-export const getPortalErrorStatusCode = (error: unknown): number | null => {
-  if (typeof error !== 'object' || error === null || !('statusCode' in error)) {
-    return null
-  }
-
-  const { statusCode } = error as { statusCode?: unknown }
-
-  return typeof statusCode === 'number' ? statusCode : null
 }
 
 export interface PortalRouteErrorOptions {

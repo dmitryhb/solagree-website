@@ -1,4 +1,4 @@
-import { getPortalErrorStatusCode } from '~/services/portal-api'
+import { getPortalErrorStatusCode } from '~/utils/http-status'
 
 /** A stale response refreshes the displayed document and clears the prior checkbox acknowledgment. */
 export const refreshTermsAfterVersionConflict = async (

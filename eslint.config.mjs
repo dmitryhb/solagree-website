@@ -14,4 +14,14 @@ export default withNuxt({
     'vue/no-v-html': 'error',
     'vue/require-default-prop': 'off'
   }
+}, {
+  files: ['app/{data,types,utils}/**/*'],
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: [{
+        regex: /^(?:(?:~~|@@)\/app\/|(?:~|@)\/|(?:\.\.?\/)+(?:app\/)?|\/app\/)(?:composables|services)(?:\/|$)/.source,
+        message: 'Data, types, and utilities must not depend on composables or services.'
+      }]
+    }]
+  }
 })
