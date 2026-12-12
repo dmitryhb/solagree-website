@@ -29,9 +29,12 @@ const createManifest = files => Object.fromEntries([...files.keys()]
   .sort()
   .map(name => [name, createHash('sha256').update(files.get(name)).digest('hex')]))
 
+const serializeManifest = manifest => Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`)
+
 const checkManifest = (files) => {
-  if (!files.has(manifestName)) throw new Error(`Missing ${manifestName}`)
-  const manifest = JSON.parse(files.get(manifestName).toString('utf8'))
+  const bytes = files.get(manifestName)
+  if (!bytes) throw new Error(`Missing ${manifestName}`)
+  const manifest = JSON.parse(bytes.toString('utf8'))
   if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) {
     throw new Error(`${manifestName} must contain a file-to-hash object`)
   }
@@ -43,6 +46,9 @@ const checkManifest = (files) => {
   }
   for (const name of Object.keys(manifest)) {
     if (!Object.hasOwn(expected, name)) throw new Error(`Unexpected ${manifestName} entry: ${name}`)
+  }
+  if (!bytes.equals(serializeManifest(expected))) {
+    throw new Error(`Non-canonical ${manifestName}. Run node scripts/contracts.mjs sync from Portal.`)
   }
 }
 
@@ -110,8 +116,8 @@ const syncContracts = () => {
     if (existing && !existing.isDirectory()) throw new Error(`Not a contracts directory: ${peerContracts}`)
 
     const files = readContracts(contracts)
-    const manifest = `${JSON.stringify(createManifest(files), null, 2)}\n`
-    files.set(manifestName, Buffer.from(manifest))
+    const manifest = serializeManifest(createManifest(files))
+    files.set(manifestName, manifest)
 
     localStaging = mkdtempSync(join(dirname(contracts), '.contracts-manifest-'))
     const stagedManifest = join(localStaging, manifestName)
