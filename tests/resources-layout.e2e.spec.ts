@@ -72,8 +72,10 @@ test('matches the Figma Latest Article cards and exposes resource links in the f
     await page.setViewportSize({ height: 1000, width })
     await page.goto(blogPath, { waitUntil: 'domcontentloaded' })
 
-    await expect(page.getByRole('region', { name: 'Latest Articles' })).toBeVisible()
-    const cards = page.locator('.blog-card')
+    const latestRegion = page.getByRole('region', { name: 'Latest Articles', exact: true })
+    await expect(latestRegion).toBeVisible()
+    await expect(page.locator('.blog-card')).toHaveCount(latestArticles.length)
+    const cards = latestRegion.locator('.blog-card')
     await expect(cards).toHaveCount(latestArticles.length)
     await expect(cards.locator('.blog-card__date')).toHaveCount(0)
     await expect(cards.locator('.blog-card__category')).toHaveCount(latestArticles.length)
