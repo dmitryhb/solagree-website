@@ -1,0 +1,377 @@
+{
+  "input": {
+    "slug": "copy-fixture",
+    "companyName": "Sample & Company",
+    "attorneyName": "Sample Attorney",
+    "firmName": "Sample Firm",
+    "phoneNumber": "415-555-0100",
+    "emailAddress": "attorney@example.test",
+    "logoUrl": "/sample-logo.png",
+    "ctaUrl": "/go/copy-fixture?consult=1",
+    "currentYear": 2026
+  },
+  "variants": {
+    "standard": [
+      {
+        "section": "header",
+        "copy": []
+      },
+      {
+        "section": "co-branded-hero-title",
+        "copy": [
+          "A Better Way Forward",
+          "A Structured Path to",
+          "Divorce Resolution",
+          "We partner with Solagree to give you a virtual alternative to court litigation – with predictable platform fees and expert guidance at every phase.",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "Solagree benefits",
+        "copy": [
+          "Resolve Faster",
+          "Predictable Pricing",
+          "Entirely Virtual",
+          "Binding Process"
+        ]
+      },
+      {
+        "section": "co-branded-what-is-title",
+        "copy": [
+          "What is Solagree?",
+          "A flat-fee, virtual alternative to traditional divorce litigation with a structured path to resolution – even when you don't agree on everything.",
+          "Who It’s For:",
+          "Couples who want to avoid lengthy and costly court battles",
+          "Cases from moderate to complex (financial and/or parenting issues)",
+          "Both parties willing to participate in good faith even if they don’t agree",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "co-branded-how-it-works-title",
+        "copy": [
+          "How It Works",
+          "01",
+          "Get Organized",
+          "Experts help organize your financial and parenting information.",
+          "02",
+          "Reach Agreement",
+          "Virtual mediation to resolve parenting and financial issues.",
+          "03",
+          "Binding Resolution",
+          "Secure a binding decision on any remaining unresolved matters.",
+          "04",
+          "Finalize & File",
+          "Documents prepared and filed (typically no court appearance needed.)"
+        ]
+      },
+      {
+        "section": "co-branded-attorney-guide-title",
+        "copy": [
+          "How We Guide You",
+          "We work alongside the Solagree process at every phase:",
+          "Before you start",
+          "- Ensuring you understand the process and answering your questions",
+          "Before mediation",
+          "- Reviewing expert summaries and helping prepare your strategy",
+          "Before arbitration",
+          "- Helping you present your position and advising on what matters most",
+          "After resolution",
+          "- Reviewing the final award and handling all court filing",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "co-branded-pricing-title",
+        "copy": [
+          "Find Your Track",
+          "For higher-conflict or complex cases requiring extended support, the Solagree-COMPASS program is available."
+        ],
+        "plans": [
+          [
+            "Parenting Track",
+            "$3,500",
+            "/ per person",
+            "Guided by parenting specialists and neutral mediators who help you create a sustainable parenting plan.",
+            "For cases involving",
+            "Custody and parenting time schedules",
+            "Decision-making and co-parenting plans",
+            "Holiday and vacation planning",
+            "Child support calculations",
+            "Best for",
+            "Couples with children or ongoing parenting responsibilities. If you also have property or assets to divide, you'll need the combined track."
+          ],
+          [
+            "Financial Track",
+            "Popular",
+            "$4,800",
+            "/ per person",
+            "Guided by CDFA® financial experts and neutral mediators who help you navigate complex financial decisions.",
+            "For cases involving",
+            "Property division and asset distribution",
+            "Business ownership and valuation",
+            "Retirement accounts and pensions",
+            "Spousal support calculations",
+            "Best for",
+            "Couples with property, assets, or spousal support to resolve. If you also have children needing a parenting support plan, you'll need the combined track."
+          ],
+          [
+            "Parenting + Financial",
+            "Save $2,000 Each",
+            "$5,990",
+            "/ per person",
+            "Combines expert parenting and CDFA® financial guidance—with neutral mediation and arbitration.",
+            "For cases involving",
+            "Child custody, schedules, and co-parenting",
+            "Property division and asset distribution",
+            "Businesses, pensions, retirement accounts",
+            "Spousal and child support calculations",
+            "Best for",
+            "Couples who have both assets to divide and children needing support arrangements – includes both tracks with significant savings."
+          ]
+        ]
+      },
+      {
+        "section": "co-branded-questions-title",
+        "copy": [
+          "Common Questions",
+          "Solagree offers a structured alternative to traditional divorce litigation - combining expert financial guidance, mediation, and binding arbitration.",
+          "Our process is designed for couples who can't agree on everything but want to avoid lengthy court battles and reach resolution efficiently.",
+          "Request a Consultation"
+        ],
+        "faqs": [
+          [
+            "How do I get my spouse to agree to Solagree?",
+            "Here are a few approaches:",
+            "Share this page so they can explore Solagree on their own",
+            "Focus on the benefits - faster resolution, less conflict, predictable costs",
+            "Connect them with their own advisor - We can help both spouses find appropriate professional support",
+            "Schedule a consultation to discuss the best strategy for your situation, and we'll help you navigate next steps."
+          ],
+          [
+            "Do we need attorneys?",
+            "While not required, we recommend both parties work with independent attorneys who can provide legal guidance throughout the process. We can refer you to network attorneys who work with Solagree."
+          ],
+          [
+            "Is the arbitration binding?",
+            "Yes, in most states. The arbitration award becomes a legally binding resolution that can be filed with the court without appearing."
+          ],
+          [
+            "Are payment plans available?",
+            "Yes. Payment plan options are available. Schedule a consultation to discuss the best payment structure for your situation."
+          ],
+          [
+            "What happens after the Solagree process?",
+            "The final agreement or arbitration award is filed with the court to make it legally binding. In most cases, no courtroom appearance is required."
+          ]
+        ]
+      },
+      {
+        "section": "co-branded-next-steps-title",
+        "copy": [
+          "Your Next Steps",
+          "The first step is a conversation. We'll discuss your situation and help you understand the right path forward.",
+          "Let's Talk About Your Situation",
+          "Request a consultation to learn more about Solagree and discuss whether it's the right approach for your case.",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "footer",
+        "copy": [
+          "Sample Attorney",
+          "Sample Firm",
+          "Phone: 415-555-0100",
+          "Email: attorney@example.test",
+          "Learn more: solagree.com",
+          "Terms of Service",
+          "Privacy Policy",
+          "Accessibility",
+          "© 2026 Solagree, LLC. All Rights Reserved.",
+          "Solagree® is not a law firm and does not provide legal advice. We connect clients with independent professionals."
+        ]
+      }
+    ],
+    "cdfa": [
+      {
+        "section": "header",
+        "copy": []
+      },
+      {
+        "section": "co-branded-hero-title",
+        "copy": [
+          "A Smarter Way to Divorce",
+          "A Financial-First Path",
+          "Divorce Resolution",
+          "We partner with Solagree to offer you a complete divorce resolution process – starting with financial clarity, supported by expert mediation, and finalized through binding arbitration.",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "Solagree benefits",
+        "copy": [
+          "Resolve Faster",
+          "Predictable Pricing",
+          "Entirely Virtual",
+          "Binding Process"
+        ]
+      },
+      {
+        "section": "co-branded-what-is-title",
+        "copy": [
+          "What is Solagree?",
+          "A virtual alternative to traditional court litigation that puts financial clarity first – even when you don't agree on everything.",
+          "Who It’s For:",
+          "Couples who want to avoid lengthy and costly court battles",
+          "Cases from moderate to complex (financial and/or parenting issues)",
+          "Both parties willing to participate in good faith even if they don’t agree",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "co-branded-how-it-works-title",
+        "copy": [
+          "How It Works",
+          "01",
+          "Get Organized",
+          "Experts help organize your financial and parenting information.",
+          "02",
+          "Reach Agreement",
+          "Virtual mediation to resolve parenting and financial issues.",
+          "03",
+          "Binding Resolution",
+          "Secure a binding decision on any remaining unresolved matters.",
+          "04",
+          "Finalize & File",
+          "Documents prepared and filed (typically no court appearance needed.)"
+        ]
+      },
+      {
+        "section": "co-branded-attorney-guide-title",
+        "copy": [
+          "How We Guide You",
+          "We lead the financial foundation and work alongside you through every phase of the Solagree process:",
+          "Before you start",
+          "- Ensuring you understand the process and answering your questions",
+          "Before mediation",
+          "- Leading the financial analysis, organizing your documents, and building a clear picture of your finances and options",
+          "Before arbitration",
+          "- Reviewing what we've gathered, identifying key issues, and helping you prepare for productive conversations",
+          "After resolution",
+          "- Continuing to provide financial guidance to help you implement your settlement and plan for your future",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "co-branded-pricing-title",
+        "copy": [
+          "Find Your Track",
+          "For higher-conflict or complex cases requiring extended support, the Solagree-COMPASS program is available."
+        ],
+        "plans": [
+          [
+            "Parenting Track",
+            "$3,500",
+            "/ per person",
+            "Guided by parenting specialists and neutral mediators who help you create a sustainable parenting plan.",
+            "For cases involving",
+            "Custody and parenting time schedules",
+            "Decision-making and co-parenting plans",
+            "Holiday and vacation planning",
+            "Child support calculations",
+            "Best for",
+            "Couples with children or ongoing parenting responsibilities. If you also have property or assets to divide, you'll need the combined track."
+          ],
+          [
+            "Financial Track",
+            "Popular",
+            "$4,800",
+            "/ per person",
+            "Guided by CDFA® financial experts and neutral mediators who help you navigate complex financial decisions.",
+            "For cases involving",
+            "Property division and asset distribution",
+            "Business ownership and valuation",
+            "Retirement accounts and pensions",
+            "Spousal support calculations",
+            "Best for",
+            "Couples with property, assets, or spousal support to resolve. If you also have children needing a parenting support plan, you'll need the combined track."
+          ],
+          [
+            "Parenting + Financial",
+            "Save $2,000 Each",
+            "$5,990",
+            "/ per person",
+            "Combines expert parenting and CDFA® financial guidance—with neutral mediation and arbitration.",
+            "For cases involving",
+            "Child custody, schedules, and co-parenting",
+            "Property division and asset distribution",
+            "Businesses, pensions, retirement accounts",
+            "Spousal and child support calculations",
+            "Best for",
+            "Couples who have both assets to divide and children needing support arrangements – includes both tracks with significant savings."
+          ]
+        ]
+      },
+      {
+        "section": "co-branded-questions-title",
+        "copy": [
+          "Common Questions",
+          "Solagree offers a structured alternative to traditional divorce litigation – combining expert guidance, mediation, and binding arbitration.",
+          "Our process is designed for couples who want to avoid lengthy, costly court battles and reach resolution efficiently, even when you don't agree on everything.",
+          "Request a Consultation"
+        ],
+        "faqs": [
+          [
+            "How do I get my spouse to agree to Solagree?",
+            "Schedule a consultation to discuss the best strategy for your situation, and we’ll help you navigate next steps. Common approaches include focusing on the benefits of faster resolution and predictable costs, or connecting your spouse with their own advisor."
+          ],
+          [
+            "What if we can’t agree on everything?",
+            "That’s exactly why binding arbitration is built into the process. You don’t have to agree on everything to move forward. If you get stuck after mediation, a neutral arbitrator makes the final decisions. You still reach resolution—you’re not starting over with court litigation."
+          ],
+          [
+            "Why start with a CDFA® instead of going straight to mediation?",
+            "When couples have financial clarity from day one, they make better decisions and reach resolution faster. We organize your finances, identify areas of agreement, and prepare you for productive mediation. Financial understanding drives the entire process and leads to better outcomes."
+          ],
+          [
+            "Do we need attorneys?",
+            "While not required, we recommend both parties work with independent attorneys who can provide legal guidance throughout the process. We can refer you to network attorneys who work with Solagree."
+          ],
+          [
+            "Is the arbitration binding?",
+            "Yes, in most states. The arbitration award becomes a legally binding resolution that can be filed with the court without appearing."
+          ],
+          [
+            "What happens after the Solagree process?",
+            "The final agreement or arbitration award is filed with the court to make it legally binding. In most cases, no courtroom appearance is required. Your financial advisor can help you implement your post-divorce financial plan."
+          ]
+        ]
+      },
+      {
+        "section": "co-branded-next-steps-title",
+        "copy": [
+          "Your Next Steps",
+          "The first step is a conversation. We'll discuss your situation and help you understand the right path forward.",
+          "Let's Talk About Your Situation",
+          "Request a consultation to learn more about Solagree and discuss whether it's the right approach for your case.",
+          "Request a Consultation"
+        ]
+      },
+      {
+        "section": "footer",
+        "copy": [
+          "Sample Attorney",
+          "Sample Firm",
+          "Phone: 415-555-0100",
+          "Email: attorney@example.test",
+          "Learn more: solagree.com",
+          "Terms of Service",
+          "Privacy Policy",
+          "Accessibility",
+          "© 2026 Solagree, LLC. All Rights Reserved.",
+          "Solagree® is not a law firm and does not provide legal advice. We connect clients with independent professionals."
+        ]
+      }
+    ]
+  }
+}
