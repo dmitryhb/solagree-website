@@ -16,7 +16,6 @@ import type {
   ConsultRequestPageContent,
   ConsultRequestFormState
 } from '~/types/consult-request'
-import { getStoredConsultQuizAnswers } from '~/utils/consult-quiz-answers'
 import { focusPageDestination } from '~/utils/focus-destination'
 import { validateNativeForm } from '~/utils/native-form-validation'
 import { US_PHONE_PATTERN, US_PHONE_TITLE } from '~/utils/phone-pattern'
@@ -77,8 +76,7 @@ const {
     ...portalSubmissionOptions,
     consultType: props.content.consultType,
     referralCode: referralCode.value,
-    sourceUrl: sourceUrl,
-    quizAnswers: getStoredConsultQuizAnswers()
+    sourceUrl
   }),
   onSuccess: async () => {
     trackEvent('consultation_booked', {

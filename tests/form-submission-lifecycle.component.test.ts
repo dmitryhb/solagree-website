@@ -6,6 +6,7 @@ import FormResultMessage from '../app/components/FormResultMessage.vue'
 import WatchWebinarForm from '../app/components/webinar/WatchWebinarForm.vue'
 import { useApplicationSubmission } from '../app/composables/useApplicationSubmission'
 import { useSourceUrl } from '../app/composables/useSourceUrl'
+import { solagreeQuizStorageKey } from '../app/data/quiz'
 import { PortalApiConfigurationError } from '../app/services/portal-api'
 import { submitConsultRequest } from '../app/services/consult-request-api'
 import { submitWebinarRegistration } from '../app/services/webinar-registration-api'
@@ -405,6 +406,30 @@ describe('ConsultRequestForm submission lifecycle (HIR-370)', () => {
 
   afterEach(() => {
     document.getElementById('main-content')?.remove()
+    window.localStorage.removeItem(solagreeQuizStorageKey)
+  })
+
+  it('submits the legacy form without reading or forwarding the saved visitor quiz', async () => {
+    window.localStorage.setItem(solagreeQuizStorageKey, JSON.stringify({
+      version: 2,
+      phase: 'result',
+      currentQuestionId: 'paymentReadiness',
+      answers: { state: 'NC', paymentReadiness: 'need-payment-plan' }
+    }))
+    const readStorage = vi.spyOn(Storage.prototype, 'getItem')
+    submitConsultMock.mockResolvedValueOnce({} as Awaited<ReturnType<typeof submitConsultRequest>>)
+    const wrapper = mountForm()
+    try {
+      await fillValidForm(wrapper)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(submitConsultMock).toHaveBeenCalledOnce()
+      expect(submitConsultMock.mock.calls[0]![1]).not.toHaveProperty('quizAnswers')
+      expect(readStorage).not.toHaveBeenCalledWith(solagreeQuizStorageKey)
+    } finally {
+      wrapper.unmount()
+      readStorage.mockRestore()
+    }
   })
 
   it('sends exactly one request and one analytics event for a rapid double submit', async () => {

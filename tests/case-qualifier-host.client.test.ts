@@ -4,7 +4,8 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCaseQualifierHost } from '../app/composables/useCaseQualifierHost'
 import { useCaseQualifierSession } from '../app/composables/useCaseQualifierSession'
-import type { CaseQualifierHostEvent } from '../app/types/case-qualifier'
+import CaseQualifierAssessmentPanel from '../app/components/case-qualifier/CaseQualifierAssessmentPanel.vue'
+import type { CaseQualifierCriterionId, CaseQualifierHostEvent } from '../app/types/case-qualifier'
 
 const describeClient = typeof window !== 'undefined' ? describe : describe.skip
 const trackEventMock = vi.fn()
@@ -31,7 +32,7 @@ afterEach(() => {
 })
 
 describeClient('case qualifier host lifecycle', () => {
-  it('preserves qualifier callback event names and payloads', async () => {
+  it('preserves qualifier event names and outcome without exposing the changed criterion or exact score', async () => {
     const events: CaseQualifierHostEvent[] = []
     let host: ReturnType<typeof useCaseQualifierHost> | undefined
     const wrapper = mount(defineComponent({
@@ -52,19 +53,65 @@ describeClient('case qualifier host lifecycle', () => {
       'completed',
       'outcome_changed'
     ])
-    expect(events.find(event => event.type === 'criterion_toggled')).toMatchObject({
-      criterionId: 'simple-estate',
-      selected: true,
-      score: 1
-    })
     expect(events.find(event => event.type === 'completed')).toMatchObject({
-      outcome: 'possible-fit',
-      score: 1
+      outcome: 'possible-fit'
     })
+    expect(JSON.stringify(events)).not.toMatch(/simple-estate|criterionId|selected|score|progress/)
+    expect(JSON.stringify(trackEventMock.mock.calls)).not.toMatch(/simple-estate|criterion_id|selected|criteria_met|progress/)
 
     host!.handleReset()
     expect(events.at(-1)).toMatchObject({ type: 'reset' })
     wrapper.unmount()
+  })
+
+  it.each([
+    ['possible-fit', ['cost-limitations']],
+    ['good-fit', ['cost-limitations', 'budget-constraints']],
+    ['ideal-fit', ['cost-limitations', 'simple-estate', 'court-avoidance', 'resolution-focus', 'litigation-stuck']]
+  ] as const)('keeps the %s booking CTA and referral without disclosing any selection', async (outcome, selected) => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    vi.stubGlobal('useRoute', () => ({ query: { ref: 'rivera-mediation' } }))
+    vi.stubGlobal('useRuntimeConfig', () => ({
+      public: { initialConsultQuizEnabled: true, solagreeCaseQualifier: { analytics: { enabled: true } } }
+    }))
+    const events: CaseQualifierHostEvent[] = []
+    let choose: (id: CaseQualifierCriterionId, selected: boolean) => void = () => {}
+    const wrapper = mount(defineComponent({
+      setup() {
+        const session = useCaseQualifierSession()
+        const host = useCaseQualifierHost(session, { onEvent: event => events.push(event) })
+        choose = host.handleCriterionChange
+        return () => h(CaseQualifierAssessmentPanel, {
+          score: session.score.value,
+          result: host.resolvedResultView.value,
+          headingLevel: 1,
+          onCta: host.handleResultCtaClick
+        })
+      }
+    }))
+    try {
+      for (const id of selected) choose(id, true)
+      await nextTick()
+      const link = wrapper.get<HTMLAnchorElement>('.case-qualifier-assessment__cta--primary')
+      expect(link.attributes('href')).toBe('/book-a-solagree-consult?ref=rivera-mediation')
+      let intercepted = false
+      link.element.addEventListener('click', event => {
+        intercepted = event.defaultPrevented
+        event.preventDefault()
+      })
+      await link.trigger('click')
+      expect(intercepted).toBe(false)
+      expect(events.at(-1)).toMatchObject({ type: 'cta_clicked', outcome })
+      expect(trackEventMock).toHaveBeenCalledWith('case_qualifier_cta_clicked', expect.objectContaining({ outcome }))
+      const outbound = JSON.stringify([events, trackEventMock.mock.calls])
+      for (const id of selected) expect(outbound).not.toContain(id)
+      expect(outbound).not.toMatch(/criterionId|criterion_id|selected|score|criteria_met|progress|quizAnswers/)
+      expect(fetch).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('restores qualifier state without acquiring quiz-style restore completion events', async () => {

@@ -11,6 +11,7 @@ const describeClient = typeof window !== 'undefined' ? describe : describe.skip
 
 /** One ordered log shared by Google Analytics calls (`ga:`) and host callback events (`host:`). */
 const log: string[] = []
+const events: QuizHostEvent[] = []
 const describeHost = (event: QuizHostEvent) => {
   const detail = 'questionId' in event
     ? event.questionId
@@ -46,7 +47,10 @@ const harness = () => {
   const wrapper = mount(defineComponent({
     setup() {
       session = useQuizSession()
-      host = useQuizHost(session, { onEvent: event => log.push(describeHost(event)) })
+      host = useQuizHost(session, { onEvent: event => {
+        events.push(event)
+        log.push(describeHost(event))
+      } })
       return () => h('div')
     }
   }))
@@ -64,6 +68,7 @@ const answerAll = async (host: QuizHost, from = 0) => {
 beforeEach(() => {
   window.localStorage.clear()
   log.length = 0
+  events.length = 0
   trackEvent.mockClear()
 })
 afterEach(() => { window.localStorage.clear() })
@@ -103,6 +108,11 @@ describeClient('quiz host and Google Analytics event order', () => {
       'host:completed:solagree-fit',
       'ga:quiz_completed:solagree-fit'
     ])
+    for (const event of events) {
+      expect(event).not.toHaveProperty('value')
+      expect(event).not.toHaveProperty('tags')
+    }
+    expect(trackEvent.mock.calls.find(([name]) => name === 'quiz_completed')?.[1]).not.toHaveProperty('tag_ids')
     wrapper.unmount()
   })
 

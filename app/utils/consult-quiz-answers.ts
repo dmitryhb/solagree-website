@@ -1,4 +1,3 @@
-import { solagreeQuizStorageKey } from '~/data/quiz'
 import { solagreeQuizQuestionMap } from '~/data/quiz-schema'
 import type {
   QuizQuestionId,
@@ -23,16 +22,15 @@ const getAnswerLabels = (questionId: QuizQuestionId, value: QuizQuestionValue | 
 /**
  * Builds the consult request answer list from a supported, schema-valid quiz session.
  */
-export const getConsultQuizAnswersFromSnapshot = (value: unknown): ConsultRequestQuizAnswer[] => {
+export const getConsultQuizAnswersFromSnapshot = (value: unknown, requireCompleted = false): ConsultRequestQuizAnswer[] => {
   const snapshot = parseQuizSessionSnapshot(value)
+  if (!snapshot) return []
 
-  if (!snapshot) {
-    return []
-  }
+  const { answers } = snapshot
+  const visible = getVisibleQuizQuestionIds(answers)
+  if (requireCompleted && (snapshot.phase !== 'result' || visible.some(id => !answers[id]))) return []
 
-  const answers = snapshot.answers
-
-  return getVisibleQuizQuestionIds(answers).flatMap((questionId) => {
+  return visible.flatMap((questionId) => {
     const answerValue = answers[questionId]
     const answerLabels = getAnswerLabels(questionId, answerValue)
 
@@ -51,39 +49,6 @@ export const getConsultQuizAnswersFromSnapshot = (value: unknown): ConsultReques
   })
 }
 
-/**
- * Reads the persisted quiz session and builds a safe answer snapshot for consult request submission.
- */
-export const getStoredConsultQuizAnswers = (
-  storage?: Pick<Storage, 'getItem'> | null
-): ConsultRequestQuizAnswer[] => {
-  let snapshotStorage = storage
-
-  if (snapshotStorage === undefined) {
-    if (!import.meta.client) {
-      return []
-    }
-
-    try {
-      snapshotStorage = window.localStorage
-    } catch {
-      return []
-    }
-  }
-
-  if (!snapshotStorage) {
-    return []
-  }
-
-  try {
-    const snapshotText = snapshotStorage.getItem(solagreeQuizStorageKey)
-
-    if (!snapshotText) {
-      return []
-    }
-
-    return getConsultQuizAnswersFromSnapshot(JSON.parse(snapshotText) as unknown)
-  } catch {
-    return []
-  }
-}
+/** Capture only a fully answered visible branch from the current live session. */
+export const getCompletedConsultQuizAnswers = (answers: unknown): ConsultRequestQuizAnswer[] =>
+  getConsultQuizAnswersFromSnapshot({ version: 2, phase: 'result', answers }, true)

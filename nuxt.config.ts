@@ -129,6 +129,7 @@ gtag('config', '${gaMeasurementId}', {
       portalApiBaseUrl,
       gaMeasurementId,
       deploymentEnvironment,
+      initialConsultQuizEnabled: process.env.NUXT_PUBLIC_INITIAL_CONSULT_QUIZ_ENABLED === 'true',
       initialConsultBooking: {
         meetingMethodMode: process.env.NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_MEETING_METHOD_MODE ?? 'mixed',
         unpublishedConsultants: process.env.NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_UNPUBLISHED_CONSULTANTS ?? 'jessica',

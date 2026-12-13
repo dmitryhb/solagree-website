@@ -116,23 +116,16 @@ export interface CaseQualifierStartedEvent extends CaseQualifierHostEventBase {
 
 export interface CaseQualifierCriterionToggledEvent extends CaseQualifierHostEventBase {
   type: 'criterion_toggled'
-  criterionId: CaseQualifierCriterionId
-  selected: boolean
-  score: number
-  progress: number
 }
 
 export interface CaseQualifierCompletedEvent extends CaseQualifierHostEventBase {
   type: 'completed'
   outcome: CaseQualifierOutcomeId
-  score: number
-  progress: number
 }
 
 export interface CaseQualifierOutcomeChangedEvent extends CaseQualifierHostEventBase {
   type: 'outcome_changed'
   outcome: CaseQualifierOutcomeId
-  score: number
 }
 
 export interface CaseQualifierCtaClickedEvent extends CaseQualifierHostEventBase {
@@ -140,7 +133,6 @@ export interface CaseQualifierCtaClickedEvent extends CaseQualifierHostEventBase
   actionId: CaseQualifierCtaActionId
   ctaTrackingId?: string
   outcome: CaseQualifierOutcomeId
-  score: number
 }
 
 export interface CaseQualifierResetEvent extends CaseQualifierHostEventBase {

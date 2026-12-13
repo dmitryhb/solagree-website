@@ -8,7 +8,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   reset: []
-  cta: [payload: QuizResultViewModel['primaryCta']]
+  cta: [payload: { cta: QuizResultViewModel['primaryCta'], event: MouseEvent }]
 }>()
 
 const route = useRoute()
@@ -50,7 +50,7 @@ const primaryCta = computed(() => ({
         :href="primaryCta.href"
         :target="primaryCta.target"
         :rel="primaryCta.rel"
-        @click="emit('cta', primaryCta)"
+        @click="emit('cta', { cta: primaryCta, event: $event })"
       >
         {{ primaryCta.label }}
       </a>

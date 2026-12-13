@@ -214,6 +214,22 @@ The new Phone events are Hidden with a closed past date range during preparation
 still offer both methods until the authorized release. Do not enable separate mode against this
 unreleased service state. See [method-routing preparation and release steps](docs/initial-consult-method-routing-2026-10-05.md).
 
+### Visitor quiz answers
+
+`NUXT_PUBLIC_INITIAL_CONSULT_QUIZ_ENABLED` defaults to `false`. A live completed visitor quiz can
+send its visible answers directly to the Portal before opening the existing booking page. The
+booking URL keeps its existing referral parameters. The Cal iframe receives only the opaque
+`metadata[initial_consult_quiz_ref]` alongside the existing marketing context. The separate
+confirmation credential stays in browser memory and goes only to the Portal with the original
+booking UID. Direct booking, restored results, the partner case qualifier and an unavailable quiz
+intake all use the ordinary booking flow. Expiry clears the confirmation credential without
+restarting the current calendar.
+
+The local embed SDK supplies the `bookingSuccessfulV2` event envelope used by the synthetic tests.
+Keep capture off until a separately approved controlled check verifies the exact attached-frame
+event and original UID after success for both paid booking methods, and confirms that the
+authenticated Cal booking read preserves the opaque reference.
+
 
 See `docs/initial-consult-booking.md` for event IDs, the verified non-secret Cal.com configuration, and the remaining production acceptance work.
 

@@ -47,7 +47,7 @@ const emit = defineEmits<{
   back: []
   advance: []
   reset: []
-  cta: [payload: QuizResultViewModel['primaryCta']]
+  cta: [payload: { cta: QuizResultViewModel['primaryCta'], event: MouseEvent }]
   singleChange: [payload: { questionId: QuizQuestionDefinition['id'], value: string | undefined }]
   multiChange: [payload: { questionId: QuizQuestionDefinition['id'], value: string, checked: boolean }]
 }>()

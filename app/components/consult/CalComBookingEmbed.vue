@@ -6,7 +6,8 @@ import type {
 } from '#shared/initial-consult-booking'
 import {
   createCalComBookingEmbedController,
-  initialConsultCalEmbedScriptUrl
+  initialConsultCalEmbedScriptUrl,
+  serializeCalBookingContext
 } from '~/utils/calcom-booking-embed'
 
 type EmbedStatus = 'loading' | 'ready' | 'error'
@@ -14,6 +15,10 @@ type EmbedStatus = 'loading' | 'ready' | 'error'
 const props = defineProps<{
   event: InitialConsultBookingEvent
   trackingContext: InitialConsultBookingTrackingContext
+  quizReference?: string
+}>()
+const emit = defineEmits<{
+  bookingConfirmed: [bookingUid: string]
 }>()
 
 const bookingEmbed = ref<HTMLElement | null>(null)
@@ -21,6 +26,7 @@ const embedStatus = ref<EmbedStatus>('loading')
 const retryCount = ref(0)
 let loadTimeout: number | undefined
 let activeMountId = 0
+let remountScheduled = false
 
 const bookingController = createCalComBookingEmbedController(
   () => EmbedSnippet(initialConsultCalEmbedScriptUrl),
@@ -32,6 +38,9 @@ const bookingController = createCalComBookingEmbedController(
     onFailed: () => {
       embedStatus.value = 'error'
       window.clearTimeout(loadTimeout)
+    },
+    onBookingConfirmed: (bookingUid) => {
+      if (props.quizReference) emit('bookingConfirmed', bookingUid)
     }
   }
 )
@@ -49,7 +58,8 @@ const mountEmbed = (): void => {
     activeMountId = bookingController.mount({
       event: props.event,
       host: bookingEmbed.value,
-      trackingContext: props.trackingContext
+      trackingContext: props.trackingContext,
+      quizReference: props.quizReference
     })
 
     loadTimeout = window.setTimeout(() => {
@@ -57,25 +67,37 @@ const mountEmbed = (): void => {
         embedStatus.value = 'error'
       }
     }, 15000)
-  } catch (error) {
-    console.error('Unable to load the Cal.com Initial Consult booking embed.', error)
+  } catch {
+    bookingController.unmount()
     embedStatus.value = 'error'
   }
+}
+
+const remountEmbed = () => {
+  bookingController.unmount()
+  if (remountScheduled) return
+  remountScheduled = true
+  void nextTick(() => {
+    remountScheduled = false
+    mountEmbed()
+  })
 }
 
 /** Retries from a blank mount point so a failed provider iframe cannot retain stale state. */
 const retryEmbed = (): void => {
   retryCount.value += 1
-  void nextTick(mountEmbed)
+  remountEmbed()
 }
 
-watch(
-  () => [props.event, props.trackingContext],
-  () => {
-    void nextTick(mountEmbed)
-  },
-  { deep: true }
-)
+watch([
+  () => props.event.id,
+  () => props.event.eventPath,
+  () => JSON.stringify(Object.entries(serializeCalBookingContext(props.trackingContext)).sort())
+], remountEmbed, { flush: 'sync' })
+watch(() => props.quizReference, (reference) => {
+  // Intake may complete during the first render. Expiry never restarts an open calendar.
+  if (reference) remountEmbed()
+}, { flush: 'sync' })
 
 onMounted(mountEmbed)
 

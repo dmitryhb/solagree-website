@@ -67,32 +67,17 @@ export const useCaseQualifierHost = (
     }
   }
 
-  const trackCriterionToggled = (
-    criterionId: CaseQualifierCriterionId,
-    selected: boolean
-  ): void => {
-    const analyticsPayload = {
-      criterion_id: criterionId,
-      selected,
-      criteria_met: caseQualifierSession.score.value,
-      progress: caseQualifierSession.progressValue.value,
-      ...buildAnalyticsContext()
-    }
-
+  const trackCriterionToggled = (): void => {
     if (shouldEmitEvents()) {
       const event: CaseQualifierCriterionToggledEvent = {
         type: 'criterion_toggled',
-        criterionId,
-        selected,
-        score: caseQualifierSession.score.value,
-        progress: caseQualifierSession.progressValue.value,
         ...buildEventContext()
       }
       dispatchEvent(event)
     }
 
     if (hostConfig.value.analytics.enabled) {
-      trackEvent('case_qualifier_criterion_toggled', analyticsPayload)
+      trackEvent('case_qualifier_criterion_toggled', buildAnalyticsContext())
     }
   }
 
@@ -109,8 +94,6 @@ export const useCaseQualifierHost = (
       const event: CaseQualifierCompletedEvent = {
         type: 'completed',
         outcome,
-        score: caseQualifierSession.score.value,
-        progress: caseQualifierSession.progressValue.value,
         ...buildEventContext()
       }
       dispatchEvent(event)
@@ -119,8 +102,6 @@ export const useCaseQualifierHost = (
     if (hostConfig.value.analytics.enabled) {
       trackEvent('case_qualifier_completed', {
         outcome,
-        criteria_met: caseQualifierSession.score.value,
-        progress: caseQualifierSession.progressValue.value,
         ...buildAnalyticsContext()
       })
     }
@@ -137,7 +118,6 @@ export const useCaseQualifierHost = (
       const event: CaseQualifierOutcomeChangedEvent = {
         type: 'outcome_changed',
         outcome,
-        score: caseQualifierSession.score.value,
         ...buildEventContext()
       }
       dispatchEvent(event)
@@ -146,7 +126,6 @@ export const useCaseQualifierHost = (
     if (hostConfig.value.analytics.enabled) {
       trackEvent('case_qualifier_outcome_changed', {
         outcome,
-        criteria_met: caseQualifierSession.score.value,
         ...buildAnalyticsContext()
       })
     }
@@ -165,7 +144,7 @@ export const useCaseQualifierHost = (
       if (caseQualifierSession.outcome.value) capture.result(caseQualifierSession.outcome.value)
     }
     trackStarted()
-    trackCriterionToggled(criterionId, selected)
+    trackCriterionToggled()
     trackCompleted()
 
     if (caseQualifierSession.outcome.value !== previousOutcome) {
@@ -206,7 +185,6 @@ export const useCaseQualifierHost = (
         actionId: cta.actionId,
         ctaTrackingId: cta.trackingId,
         outcome,
-        score: caseQualifierSession.score.value,
         ...buildEventContext()
       }
       dispatchEvent(event)
@@ -217,7 +195,6 @@ export const useCaseQualifierHost = (
         action_id: cta.actionId,
         cta_tracking_id: cta.trackingId,
         outcome,
-        criteria_met: caseQualifierSession.score.value,
         ...buildAnalyticsContext()
       })
     }

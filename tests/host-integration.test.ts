@@ -173,7 +173,6 @@ describe('shared host iframe dispatch', () => {
     sessionId: 'quiz-session',
     timestamp: '2026-09-15T00:00:00.000Z',
     questionId: 'state',
-    value: 'NC',
     progress: 10
   }
   const qualifierEvent: CaseQualifierHostEvent = {
@@ -181,11 +180,7 @@ describe('shared host iframe dispatch', () => {
     hostId: 'qualifier-host',
     mode: 'embedded',
     sessionId: 'qualifier-session',
-    timestamp: '2026-09-15T00:00:00.000Z',
-    criterionId: 'simple-estate',
-    selected: true,
-    score: 1,
-    progress: 8
+    timestamp: '2026-09-15T00:00:00.000Z'
   }
 
   it.each([

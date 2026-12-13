@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  getConsultQuizAnswersFromSnapshot,
-  getStoredConsultQuizAnswers
+  getCompletedConsultQuizAnswers,
+  getConsultQuizAnswersFromSnapshot
 } from '../app/utils/consult-quiz-answers'
+import { initialConsultQuizQuestions } from '../shared/contracts/initial-consult-quiz'
+import { solagreeQuizQuestions } from '../app/data/quiz-schema'
 
 describe('stored consult quiz answers', () => {
   it('includes normalized visible answers from a valid partial v2 session', () => {
@@ -33,9 +35,7 @@ describe('stored consult quiz answers', () => {
     ]
 
     expect(getConsultQuizAnswersFromSnapshot(snapshot)).toEqual(expectedAnswers)
-    expect(getStoredConsultQuizAnswers({
-      getItem: () => JSON.stringify(snapshot)
-    })).toEqual(expectedAnswers)
+    expect(getCompletedConsultQuizAnswers(snapshot.answers)).toEqual([])
   })
 
   it('includes normalized answers from a valid completed v2 session', () => {
@@ -117,17 +117,39 @@ describe('stored consult quiz answers', () => {
     expect(getConsultQuizAnswersFromSnapshot(snapshot)).toEqual([])
   })
 
-  it('omits malformed JSON and localStorage access failures', () => {
-    const malformedStorage = { getItem: () => '{malformed-json' }
-    const unavailableStorage = {
-      getItem: () => {
-        throw new Error('Storage is unavailable')
-      }
+  it('matches the published catalog in schema order', () => {
+    expect(initialConsultQuizQuestions).toEqual(solagreeQuizQuestions.map(({ id, title, kind, options }) => ({
+      id, title, kind, options
+    })))
+  })
+
+  it('requires all visible questions and returns an independent snapshot without hidden answers', () => {
+    const answers = {
+      state: 'NC',
+      children: 'yes',
+      parentingScreener: 'no',
+      parentingDetails: ['child-support'],
+      financialScreener: 'yes',
+      financialDetails: ['real-estate', 'debts-assets'],
+      spouseContact: 'direct-contact',
+      spouseCooperation: 'yes',
+      legalAdvice: 'no',
+      paymentReadiness: 'ready-now'
     }
 
-    expect(() => getStoredConsultQuizAnswers(malformedStorage)).not.toThrow()
-    expect(getStoredConsultQuizAnswers(malformedStorage)).toEqual([])
-    expect(() => getStoredConsultQuizAnswers(unavailableStorage)).not.toThrow()
-    expect(getStoredConsultQuizAnswers(unavailableStorage)).toEqual([])
+    const normalized = getCompletedConsultQuizAnswers(answers)
+    expect(normalized.map(answer => answer.questionId)).toEqual([
+      'state', 'children', 'parentingScreener', 'financialScreener', 'financialDetails',
+      'spouseContact', 'spouseCooperation', 'legalAdvice', 'paymentReadiness'
+    ])
+    answers.financialDetails.length = 0
+    expect(normalized[4]).toMatchObject({
+      value: ['real-estate', 'debts-assets'],
+      answerLabels: ['A home, real estate, or major property', 'Debt, asset division, or other complex finances']
+    })
+    expect(getCompletedConsultQuizAnswers(answers)).toEqual([])
+    expect(getCompletedConsultQuizAnswers({ ...answers, financialDetails: ['free-form'] })).toEqual([])
+    expect(getCompletedConsultQuizAnswers('{malformed-json')).toEqual([])
+    expect(getCompletedConsultQuizAnswers(null)).toEqual([])
   })
 })

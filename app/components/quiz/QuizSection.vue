@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useInitialConsultQuizCta } from '~/composables/useInitialConsultQuizCta'
 import { solagreeSocialLinksByIcon } from '~/data/social-links'
-import type { QuizHostConfigInput, QuizHostEvent } from '~/types/quiz'
+import type { QuizHostConfigInput, QuizHostEvent, QuizResultViewModel } from '~/types/quiz'
 
 const props = defineProps<{
   hostConfig?: QuizHostConfigInput
@@ -11,6 +12,7 @@ const emit = defineEmits<{
 }>()
 
 const quizSession = useQuizSession()
+const initialConsultQuiz = useInitialConsultQuizCta(quizSession)
 const quizHost = useQuizHost(quizSession, {
   hostConfig: toRef(props, 'hostConfig'),
   onEvent: event => emit('hostEvent', event)
@@ -80,7 +82,13 @@ const handleAdvance = async () => {
     return
   }
 
+  initialConsultQuiz.complete()
   await scrollQuizToTop()
+}
+
+const handleResultCtaClick = ({ cta, event }: { cta: QuizResultViewModel['primaryCta'], event: MouseEvent }) => {
+  const overlapping = initialConsultQuiz.handleClick(event)
+  if (!overlapping) quizHost.handleResultCtaClick(cta)
 }
 
 const handleBack = () => {
@@ -139,7 +147,7 @@ const handleBack = () => {
           :show-explainer="quizHost.hostConfig.value.display.showExplainer"
           @back="handleBack"
           @advance="handleAdvance"
-          @cta="quizHost.handleResultCtaClick"
+          @cta="handleResultCtaClick"
           @reset="quizHost.handleReset"
           @single-change="quizHost.handleSingleAnswer($event.questionId, $event.value)"
           @multi-change="quizHost.handleMultiAnswer($event.questionId, { value: $event.value, checked: $event.checked })"

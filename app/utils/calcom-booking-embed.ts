@@ -3,21 +3,24 @@ import type {
   InitialConsultBookingTrackingContext
 } from '#shared/initial-consult-booking'
 import { getInitialConsultBookingTrackingContext } from '#shared/initial-consult-booking'
+import { isRecord } from './guards'
+import { isInitialConsultBookingUid, isInitialConsultQuizToken } from './initial-consult-quiz-values'
 
 export const initialConsultCalOrigin = 'https://solagree.cal.com'
 export const initialConsultCalEmbedScriptUrl = `${initialConsultCalOrigin}/embed.js`
 
-/** Serializes the opaque journey through Cal's flat query metadata convention.
- * Browser proof, account identity, PII and arbitrary config keys never cross this boundary.
- * API readback remains disabled for credit until controlled provider acceptance succeeds.
- */
-export const serializeCalBookingContext = (context: InitialConsultBookingTrackingContext): Record<string, string> => {
+/** Allows the existing marketing context and the separately supplied opaque quiz reference. */
+export const serializeCalBookingContext = (
+  context: InitialConsultBookingTrackingContext,
+  quizReference?: string
+): Record<string, string> => {
   const config = getInitialConsultBookingTrackingContext(context)
   const journeyId = (context as InitialConsultBookingTrackingContext & { journey_id?: unknown }).journey_id
   return {
     ...config,
     ...(typeof journeyId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(journeyId)
-      ? { 'metadata[journey_id]': journeyId.toLowerCase() } : {})
+      ? { 'metadata[journey_id]': journeyId.toLowerCase() } : {}),
+    ...(isInitialConsultQuizToken(quizReference) ? { 'metadata[initial_consult_quiz_ref]': quizReference } : {})
   }
 }
 
@@ -61,6 +64,7 @@ export type CreateCalComEmbedClient = () => CalComEmbedClient
 export interface CalComBookingEmbedCallbacks {
   onReady: () => void
   onFailed: () => void
+  onBookingConfirmed?: (bookingUid: string) => void
 }
 
 /** Coordinates a single active Cal.com iframe and prevents stale provider callbacks after a selection change. */
@@ -69,6 +73,7 @@ export interface CalComBookingEmbedController {
     event: InitialConsultBookingEvent
     host: HTMLElement
     trackingContext: InitialConsultBookingTrackingContext
+    quizReference?: string
   }) => number
   isActive: (mountId: number) => boolean
   unmount: () => void
@@ -91,11 +96,7 @@ export const createCalComBookingEmbedController = (
     detachListeners = undefined
   }
 
-  const mount = ({ event, host, trackingContext }: {
-    event: InitialConsultBookingEvent
-    host: HTMLElement
-    trackingContext: InitialConsultBookingTrackingContext
-  }): number => {
+  const mount: CalComBookingEmbedController['mount'] = ({ event, host, trackingContext, quizReference }) => {
     unmount()
     host.replaceChildren()
 
@@ -122,12 +123,31 @@ export const createCalComBookingEmbedController = (
       }
     }
 
+    // The local SDK's namespaced CustomEvent omits MessageEvent origin and source.
+    // Use the raw envelope and bind it to this mount's attached inline iframe.
+    const messageTarget = isInitialConsultQuizToken(quizReference) && callbacks.onBookingConfirmed
+      ? host.ownerDocument.defaultView : null
+    const onMessage = (message: MessageEvent<unknown>) => {
+      if (mountId !== activeMountId || message.origin !== initialConsultCalOrigin || !message.source) return
+      const frame = host.querySelector<HTMLIFrameElement>(`iframe[name="cal-embed=${namespace}"]`)
+      if (!frame?.isConnected || frame.contentWindow !== message.source || !frame.src.startsWith(`${initialConsultCalOrigin}/`)) return
+
+      const payload = message.data
+      if (
+        !isRecord(payload) || payload.fullType !== `CAL:${namespace}:bookingSuccessfulV2`
+        || !isRecord(payload.data) || !isInitialConsultBookingUid(payload.data.uid)
+      ) return
+      callbacks.onBookingConfirmed?.(payload.data.uid)
+    }
+
     namespacedClient('on', { action: 'linkReady', callback: notifyReady })
     namespacedClient('on', { action: 'linkFailed', callback: notifyFailed })
     detachListeners = () => {
+      messageTarget?.removeEventListener('message', onMessage)
       namespacedClient('off', { action: 'linkReady', callback: notifyReady })
       namespacedClient('off', { action: 'linkFailed', callback: notifyFailed })
     }
+    messageTarget?.addEventListener('message', onMessage)
     namespacedClient('ui', {
       hideEventTypeDetails: true,
       showTimezoneWhenEventDetailsHidden: true,
@@ -136,7 +156,7 @@ export const createCalComBookingEmbedController = (
     namespacedClient('inline', {
       calLink: event.eventPath,
       elementOrSelector: host,
-      config: serializeCalBookingContext(trackingContext)
+      config: serializeCalBookingContext(trackingContext, quizReference)
     })
 
     return mountId

@@ -8,6 +8,7 @@ import {
   type InitialConsultSelectionId
 } from '#shared/initial-consult-booking'
 import InitialConsultBookingPage from '~/components/consult/InitialConsultBookingPage.vue'
+import { useInitialConsultBookingQuiz } from '~/composables/useInitialConsultBookingQuiz'
 
 useSolagreeSeo({
   title: 'Book a Solagree Initial Consult',
@@ -18,6 +19,7 @@ useSolagreeSeo({
 const runtimeConfig = useRuntimeConfig()
 const route = useRoute()
 const { trackEvent } = useGoogleAnalytics()
+const bookingQuiz = useInitialConsultBookingQuiz()
 const bookingEvents = computed(() => resolveInitialConsultBookingEvents(runtimeConfig.public.initialConsultBooking))
 const meetingMethodMode = computed(() => resolveInitialConsultMeetingMethodMode(runtimeConfig.public.initialConsultBooking))
 const selectedId = ref<InitialConsultSelectionId>('first-available')
@@ -51,6 +53,8 @@ watch(bookingEvents, (events) => {
     :selected-event="selectedEvent"
     :tracking-context="trackingContext"
     :meeting-method-mode="meetingMethodMode"
+    :quiz-reference="bookingQuiz.reference.value"
+    @booking-confirmed="bookingQuiz.confirm"
     @select="selectEvent"
   />
 

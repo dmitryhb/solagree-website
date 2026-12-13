@@ -16,10 +16,12 @@ const props = defineProps<{
   selectedEvent: InitialConsultBookingEvent
   trackingContext: InitialConsultBookingTrackingContext
   meetingMethodMode?: InitialConsultMeetingMethodMode
+  quizReference?: string
 }>()
 
 const emit = defineEmits<{
   select: [event: InitialConsultBookingEvent]
+  bookingConfirmed: [bookingUid: string]
 }>()
 
 const bookingPanel = ref<HTMLElement | null>(null)
@@ -197,6 +199,8 @@ const openSelector = async (): Promise<void> => {
             :key="bookingEvent.eventPath"
             :event="bookingEvent"
             :tracking-context="trackingContext"
+            :quiz-reference="quizReference"
+            @booking-confirmed="emit('bookingConfirmed', $event)"
           />
           <section
             v-else

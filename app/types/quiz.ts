@@ -255,7 +255,6 @@ export interface QuizQuestionViewedEvent extends QuizHostEventBase {
 export interface QuizQuestionAnsweredEvent extends QuizHostEventBase {
   type: 'question_answered'
   questionId: QuizQuestionId
-  value: QuizQuestionValue
   progress: number
 }
 
@@ -270,7 +269,6 @@ export interface QuizCompletedEvent extends QuizHostEventBase {
   type: 'completed'
   outcome: QuizOutcomeId | 'open-policy'
   policyId?: QuizOpenPolicyId
-  tags: readonly QuizInternalTag[]
   progress: number
 }
 

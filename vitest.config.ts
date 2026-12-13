@@ -41,7 +41,8 @@ const clientFlags = defineProject({
     include: [
       './tests/analytics-lifecycle.client.spec.ts',
       './tests/daily-analytics-attempt.test.ts',
-      './tests/quiz-host-event-sequence.client.test.ts'
+      './tests/quiz-host-event-sequence.client.test.ts',
+      './tests/initial-consult-quiz.client.spec.ts'
     ]
   }
 })

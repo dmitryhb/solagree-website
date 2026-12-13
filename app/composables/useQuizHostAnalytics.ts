@@ -54,7 +54,7 @@ export const useQuizHostAnalytics = (
     dispatchEvent(event)
   }
 
-  const trackQuestionAnswered = (questionId: QuizQuestionId, value: QuizQuestionAnsweredEvent['value']) => {
+  const trackQuestionAnswered = (questionId: QuizQuestionId) => {
     if (!shouldEmitEvents()) {
       return
     }
@@ -62,7 +62,6 @@ export const useQuizHostAnalytics = (
     const event: QuizQuestionAnsweredEvent = {
       type: 'question_answered',
       questionId,
-      value,
       progress: quizSession.progressValue.value,
       ...buildEventContext()
     }
@@ -70,25 +69,12 @@ export const useQuizHostAnalytics = (
     dispatchEvent(event)
   }
 
-  const getTrackedAnswerValue = (questionId: QuizQuestionId): QuizQuestionAnsweredEvent['value'] | undefined => {
-    const value = quizSession.answers.value[questionId]
-
-    if (value === undefined) {
-      return undefined
-    }
-
-    return Array.isArray(value)
-      ? [...value] as QuizQuestionAnsweredEvent['value']
-      : value as QuizQuestionAnsweredEvent['value']
-  }
-
   const trackAnswer = (questionId: QuizQuestionId, changed: boolean) => {
     if (changed) capture.mutate()
 
-    const nextValue = getTrackedAnswerValue(questionId)
-    if (nextValue !== undefined) {
+    if (quizSession.answers.value[questionId] !== undefined) {
       trackQuizStarted(questionId)
-      trackQuestionAnswered(questionId, nextValue)
+      trackQuestionAnswered(questionId)
     }
   }
 
@@ -169,7 +155,6 @@ export const useQuizHostAnalytics = (
       type: 'completed',
       outcome: evaluation.kind === 'resolved' ? evaluation.outcome : 'open-policy',
       policyId: evaluation.kind === 'open-policy' ? evaluation.policyId : undefined,
-      tags: evaluation.metadata.tags,
       progress: quizSession.progressValue.value,
       ...buildEventContext()
     })
@@ -179,7 +164,6 @@ export const useQuizHostAnalytics = (
         outcome: evaluation.kind === 'resolved' ? evaluation.outcome : 'open-policy',
         policy_id: evaluation.kind === 'open-policy' ? evaluation.policyId : undefined,
         progress: quizSession.progressValue.value,
-        tag_ids: evaluation.metadata.tags.join(','),
         ...buildAnalyticsContext()
       })
     }

@@ -12,7 +12,6 @@ import type {
   ConsultBestTimeOfDay,
   ConsultPreferredContactMethod,
   ConsultRequestApiResponse,
-  ConsultRequestQuizAnswer,
   ConsultRequestSubmissionPayload,
   ConsultType
 } from '#shared/types/consult-request'
@@ -42,10 +41,6 @@ export interface SubmitConsultRequestOptions extends PortalSubmitOptions<Consult
    * Optional source URL for operational attribution.
    */
   sourceUrl?: string | null
-  /**
-   * Optional public quiz answer snapshot captured before the consult request.
-   */
-  quizAnswers?: ConsultRequestQuizAnswer[] | null
 }
 
 export interface SubmitCoBrandedConsultRequestOptions extends PortalSubmitOptions<ConsultRequestSubmissionPayload> {
@@ -76,7 +71,7 @@ const isConsultBestTimeOfDay = (value: string): value is ConsultBestTimeOfDay =>
  */
 export const createConsultRequestSubmissionPayload = (
   form: ConsultRequestFormState,
-  options: Pick<SubmitConsultRequestOptions, 'consultType' | 'referralCode' | 'sourceUrl' | 'quizAnswers'>
+  options: Pick<SubmitConsultRequestOptions, 'consultType' | 'referralCode' | 'sourceUrl'>
 ): ConsultRequestSubmissionPayload => {
   const preferredContactMethod = form.preferredContactMethod.trim()
   const bestTimeOfDay = form.bestTimeOfDay.trim()
@@ -100,7 +95,7 @@ export const createConsultRequestSubmissionPayload = (
     consultType: options.consultType,
     referralCode: options.referralCode?.trim() || null,
     sourceUrl: options.sourceUrl?.trim() || null,
-    quizAnswers: options.quizAnswers ?? []
+    quizAnswers: []
   }
 }
 
