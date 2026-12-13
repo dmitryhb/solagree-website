@@ -71,6 +71,8 @@ gtag('config', '${gaMeasurementId}', {
   // route has to be listed explicitly instead of relying on link discovery.
   nitro: {
     prerender: {
+      // Both URL forms serve webinar/index.html. Generate it only from /webinar.
+      ignore: [/^\/webinar\/$/],
       routes: [
         '/sitemap.xml',
         // This approved-partner tool is intentionally unlinked, so the crawler

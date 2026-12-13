@@ -55,7 +55,7 @@
     "test:e2e:all": "npm run test:e2e:app-shell && npm run test:e2e:case-qualifier && npm run test:e2e:co-branded-page-layout && npm run test:e2e:deployment-analytics && npm run test:e2e:form-submission && npm run test:e2e:google-analytics && npm run test:e2e:initial-consult-booking && npm run test:e2e:phone-validation && npm run test:e2e:portal-transport && npm run test:e2e:resources && npm run test:e2e:webinars",
     "prebuild": "npm run validate:resource-content",
     "postinstall": "node scripts/patch-devtools-simple-git.mjs && nuxt prepare",
-    "postgenerate": "node scripts/write-release-manifest.mjs",
+    "postgenerate": "node scripts/verify-prerendered-html.mjs && node scripts/write-release-manifest.mjs",
     "test:analytics-client": "vitest run --project client-flags",
     "baseline:static": "node scripts/baseline/static-output.mjs",
     "baseline:tests": "node scripts/baseline/test-inventory.mjs"
