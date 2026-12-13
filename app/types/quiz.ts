@@ -6,6 +6,7 @@ import type {
   HostEventContext,
   HostRuntimeConfig
 } from '~/types/host-integration'
+import type { solagreeQuizQuestions } from '~/data/quiz-schema'
 
 export type QuizStateCode =
   | 'AL'
@@ -246,30 +247,28 @@ export type QuizHostConfigInput = HostConfigInput<
 
 type QuizHostEventBase = HostEventContext<QuizHostMode>
 
+export type QuizPublicQuestionId = Exclude<(typeof solagreeQuizQuestions)[number], { isVisible: unknown }>['id']
+
 export interface QuizQuestionViewedEvent extends QuizHostEventBase {
   type: 'question_viewed'
-  questionId: QuizQuestionId
-  progress: number
+  questionId: QuizPublicQuestionId
 }
 
 export interface QuizQuestionAnsweredEvent extends QuizHostEventBase {
   type: 'question_answered'
-  questionId: QuizQuestionId
-  progress: number
+  questionId: QuizPublicQuestionId
 }
 
 export interface QuizProgressedEvent extends QuizHostEventBase {
   type: 'progressed'
-  fromQuestionId: QuizQuestionId
-  toQuestionId: QuizQuestionId | 'result'
-  progress: number
+  fromQuestionId: QuizPublicQuestionId
+  toQuestionId: QuizPublicQuestionId | 'result'
 }
 
 export interface QuizCompletedEvent extends QuizHostEventBase {
   type: 'completed'
   outcome: QuizOutcomeId | 'open-policy'
   policyId?: QuizOpenPolicyId
-  progress: number
 }
 
 export interface QuizCtaClickedEvent extends QuizHostEventBase {

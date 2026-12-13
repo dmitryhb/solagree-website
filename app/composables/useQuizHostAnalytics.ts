@@ -1,10 +1,12 @@
 import type { useHostRuntime } from '~/composables/useHostRuntime'
 import type { useQuizSession } from '~/composables/useQuizSession'
+import { solagreeQuizQuestionMap } from '~/data/quiz-schema'
 import type {
   QuizCtaClickedEvent,
   QuizHostConfigInput,
   QuizHostEvent,
   QuizHostRuntimeConfig,
+  QuizPublicQuestionId,
   QuizQuestionAnsweredEvent,
   QuizQuestionId,
   QuizQuestionViewedEvent,
@@ -15,6 +17,9 @@ import type {
 
 type QuizHostRuntime = ReturnType<typeof useHostRuntime<QuizHostConfigInput, QuizHostRuntimeConfig, QuizHostEvent>>
 
+const isPublicQuestion = (questionId: QuizQuestionId): questionId is QuizPublicQuestionId =>
+  !('isVisible' in solagreeQuizQuestionMap[questionId])
+
 /** Tracks quiz host events, Google Analytics, and daily attempt capture. */
 export const useQuizHostAnalytics = (
   quizSession: ReturnType<typeof useQuizSession>,
@@ -24,45 +29,43 @@ export const useQuizHostAnalytics = (
   const { hostConfig, shouldEmitEvents, dispatchEvent, buildEventContext, buildAnalyticsContext, capture } = runtime
   const hasTrackedQuizStart = ref(false)
   const hasTrackedCompletion = ref(false)
+  let lastPublicQuestionId: QuizPublicQuestionId | undefined
 
   onMounted(() => capture.restore(quizSession.didRestorePersistedState.value, quizSession.hasCompletedAttempt.value))
 
-  const trackQuizStarted = (questionId: QuizQuestionId) => {
+  const trackQuizStarted = () => {
     if (!hostConfig.value.analytics.enabled || hasTrackedQuizStart.value) {
       return
     }
 
     hasTrackedQuizStart.value = true
-    trackEvent('quiz_started', {
-      question_id: questionId,
-      ...buildAnalyticsContext()
-    })
+    trackEvent('quiz_started', buildAnalyticsContext())
   }
 
-  const trackQuestionViewed = (questionId: QuizQuestionId, progress: number) => {
-    if (!shouldEmitEvents()) {
+  const trackQuestionViewed = (questionId: QuizQuestionId) => {
+    if (!isPublicQuestion(questionId) || questionId === lastPublicQuestionId || !shouldEmitEvents()) {
       return
     }
 
+    lastPublicQuestionId = questionId
     const event: QuizQuestionViewedEvent = {
       type: 'question_viewed',
       questionId,
-      progress,
       ...buildEventContext()
     }
 
     dispatchEvent(event)
   }
 
-  const trackQuestionAnswered = (questionId: QuizQuestionId) => {
+  const trackQuestionAnswered = (questionId: QuizPublicQuestionId) => {
     if (!shouldEmitEvents()) {
       return
     }
 
+    lastPublicQuestionId = questionId
     const event: QuizQuestionAnsweredEvent = {
       type: 'question_answered',
       questionId,
-      progress: quizSession.progressValue.value,
       ...buildEventContext()
     }
 
@@ -70,35 +73,44 @@ export const useQuizHostAnalytics = (
   }
 
   const trackAnswer = (questionId: QuizQuestionId, changed: boolean) => {
+    if (!isPublicQuestion(questionId)) return
     if (changed) capture.mutate()
 
     if (quizSession.answers.value[questionId] !== undefined) {
-      trackQuizStarted(questionId)
+      trackQuizStarted()
       trackQuestionAnswered(questionId)
     }
   }
 
-  const trackProgress = (fromQuestionId: QuizQuestionId, previousPhase: QuizSessionPhase) => {
-    if (previousPhase === 'question' && quizSession.phase.value === 'result') {
+  const trackProgress = (previousPhase: QuizSessionPhase) => {
+    if (previousPhase !== 'question') return
+
+    const reachedResult = quizSession.phase.value === 'result'
+    const fromQuestionId = lastPublicQuestionId
+    const toQuestionId = reachedResult ? 'result' : quizSession.currentQuestionId.value
+    if (reachedResult) {
+      lastPublicQuestionId = undefined
       const evaluation = quizSession.evaluation.value
       capture.result(evaluation.kind === 'resolved' ? evaluation.outcome : 'open-policy')
     }
 
-    if (!shouldEmitEvents() || previousPhase !== 'question') {
-      return
-    }
+    // Report advances between public milestones after any optional steps have finished.
+    if (
+      !fromQuestionId || fromQuestionId === toQuestionId
+      || (toQuestionId !== 'result' && !isPublicQuestion(toQuestionId)) || !shouldEmitEvents()
+    ) return
 
     dispatchEvent({
       type: 'progressed',
       fromQuestionId,
-      toQuestionId: quizSession.phase.value === 'result' ? 'result' : quizSession.currentQuestionId.value,
-      progress: quizSession.progressValue.value,
+      toQuestionId,
       ...buildEventContext()
     })
   }
 
   const trackReset = () => {
     capture.reset()
+    lastPublicQuestionId = undefined
     hasTrackedQuizStart.value = false
     hasTrackedCompletion.value = false
 
@@ -155,7 +167,6 @@ export const useQuizHostAnalytics = (
       type: 'completed',
       outcome: evaluation.kind === 'resolved' ? evaluation.outcome : 'open-policy',
       policyId: evaluation.kind === 'open-policy' ? evaluation.policyId : undefined,
-      progress: quizSession.progressValue.value,
       ...buildEventContext()
     })
 
@@ -163,7 +174,6 @@ export const useQuizHostAnalytics = (
       trackEvent('quiz_completed', {
         outcome: evaluation.kind === 'resolved' ? evaluation.outcome : 'open-policy',
         policy_id: evaluation.kind === 'open-policy' ? evaluation.policyId : undefined,
-        progress: quizSession.progressValue.value,
         ...buildAnalyticsContext()
       })
     }

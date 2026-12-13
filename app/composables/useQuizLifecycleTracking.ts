@@ -27,7 +27,7 @@ export const useQuizLifecycleTracking = (
         return
       }
 
-      trackQuestionViewed(questionId, quizSession.progressValue.value)
+      trackQuestionViewed(questionId)
     },
     { immediate: true }
   )

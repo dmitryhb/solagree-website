@@ -172,8 +172,7 @@ describe('shared host iframe dispatch', () => {
     mode: 'embedded',
     sessionId: 'quiz-session',
     timestamp: '2026-09-15T00:00:00.000Z',
-    questionId: 'state',
-    progress: 10
+    questionId: 'state'
   }
   const qualifierEvent: CaseQualifierHostEvent = {
     type: 'criterion_toggled',

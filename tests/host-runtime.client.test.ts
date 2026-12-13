@@ -133,7 +133,7 @@ describe('host runtime contracts through the public host composables', () => {
     wrapper.unmount()
   })
 
-  it('passes only the qualifier restore selection flag and preserves interleaved payloads', () => {
+  it('passes the qualifier restore flag and emits only attribution and aggregate outcomes in order', () => {
     const config = ref<CaseQualifierHostConfigInput>()
     let host: ReturnType<typeof useCaseQualifierHost>
     const wrapper = mount(defineComponent({
@@ -179,27 +179,25 @@ describe('host runtime contracts through the public host composables', () => {
       ['result', 'possible-fit'],
       ['host', { type: 'started', ...hostContext }],
       ['ga', 'case_qualifier_started', gaContext],
-      ['host', {
-        type: 'criterion_toggled', criterionId: 'simple-estate', selected: true, score: 1, progress: 8, ...hostContext
-      }],
-      ['ga', 'case_qualifier_criterion_toggled', {
-        criterion_id: 'simple-estate', selected: true, criteria_met: 1, progress: 8, ...gaContext
-      }],
-      ['host', { type: 'completed', outcome: 'possible-fit', score: 1, progress: 8, ...hostContext }],
-      ['ga', 'case_qualifier_completed', { outcome: 'possible-fit', criteria_met: 1, progress: 8, ...gaContext }],
-      ['host', { type: 'outcome_changed', outcome: 'possible-fit', score: 1, ...hostContext }],
-      ['ga', 'case_qualifier_outcome_changed', { outcome: 'possible-fit', criteria_met: 1, ...gaContext }],
+      ['host', { type: 'criterion_toggled', ...hostContext }],
+      ['ga', 'case_qualifier_criterion_toggled', gaContext],
+      ['host', { type: 'completed', outcome: 'possible-fit', ...hostContext }],
+      ['ga', 'case_qualifier_completed', { outcome: 'possible-fit', ...gaContext }],
+      ['host', { type: 'outcome_changed', outcome: 'possible-fit', ...hostContext }],
+      ['ga', 'case_qualifier_outcome_changed', { outcome: 'possible-fit', ...gaContext }],
       ['cta', 'possible-fit'],
       ['host', {
-        type: 'cta_clicked', actionId: 'solagree-consult', ctaTrackingId: 'cta-tracking', outcome: 'possible-fit', score: 1, ...hostContext
+        type: 'cta_clicked', actionId: 'solagree-consult', ctaTrackingId: 'cta-tracking', outcome: 'possible-fit', ...hostContext
       }],
       ['ga', 'case_qualifier_cta_clicked', {
-        action_id: 'solagree-consult', cta_tracking_id: 'cta-tracking', outcome: 'possible-fit', criteria_met: 1, ...gaContext
+        action_id: 'solagree-consult', cta_tracking_id: 'cta-tracking', outcome: 'possible-fit', ...gaContext
       }],
       ['reset'],
       ['host', { type: 'reset', ...hostContext }],
       ['ga', 'case_qualifier_reset', gaContext]
     ])
+    const outbound = calls.filter(([channel]) => channel === 'host' || channel === 'ga')
+    expect(JSON.stringify(outbound)).not.toMatch(/simple-estate|criterionId|criterion_id|selected|score|progress|criteria_met/)
     wrapper.unmount()
   })
 })

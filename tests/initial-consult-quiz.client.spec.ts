@@ -14,6 +14,7 @@ import { useQuizSession } from '../app/composables/useQuizSession'
 import { solagreeQuizStorageKey } from '../app/data/quiz'
 import { navigateToInitialConsultFromQuiz } from '../app/services/initial-consult-quiz-navigation'
 import CalComBookingEmbed from '../app/components/consult/CalComBookingEmbed.vue'
+import BookingRoute from '../app/pages/book-a-solagree-consult/index.vue'
 import type { CalComEmbedInlineOptions } from '../app/utils/calcom-booking-embed'
 
 const mounts = vi.hoisted(() => [] as { frame: HTMLIFrameElement, config: Record<string, string>, namespace: string }[])
@@ -25,7 +26,9 @@ vi.mock('@calcom/embed-snippet', () => ({
         const frame = document.createElement('iframe')
         frame.name = `cal-embed=${namespace}`
         // Model the provider URL without making a network request.
-        Object.defineProperty(frame, 'src', { value: 'https://solagree.cal.com/initial-consult/embed' })
+        const url = new URL('https://solagree.cal.com/initial-consult/embed')
+        url.search = new URLSearchParams(config).toString()
+        Object.defineProperty(frame, 'src', { value: url.href })
         elementOrSelector.appendChild(frame)
         mounts.push({ frame, config, namespace })
       }
@@ -79,6 +82,11 @@ beforeEach(() => {
   vi.stubGlobal('useRuntimeConfig', () => ({
     public: {
       initialConsultQuizEnabled: enabled,
+      initialConsultBooking: {
+        firstAvailableEventPath: 'initial-consults/initial-consult',
+        tajEventPath: 'initial-consults/taj',
+        stacieEventPath: 'initial-consults/stacie'
+      },
       portalApiBaseUrl: portal,
       solagreeQuiz: { analytics: { enabled: true } }
     }
@@ -389,6 +397,64 @@ describe('quiz reference in the Cal embed', () => {
   }
   const bookingEvent = { id: 'first-available', label: 'First Available', eventPath: 'initial-consults/zoom' } as const
   const expectedMarketing = { 'metadata[journey_id]': tracking.journey_id, ref: tracking.ref }
+
+  it('restores a claimed booking visit from the page cache with a new ordinary frame', async () => {
+    const quiz = await mountQuiz(true)
+    await quiz.finish()
+    expect(click(quiz.link())).toBe(true)
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`${bookingPath}?ref=${tracking.ref}`)
+
+    vi.stubGlobal('useSolagreeSeo', vi.fn())
+    vi.stubGlobal('useState', () => Vue.ref(tracking.journey_id))
+    const wrapper = mount(BookingRoute, {
+      attachTo: document.body,
+      global: { stubs: { SiteFooter: true } }
+    })
+    disposals.push(() => wrapper.unmount())
+    await flushPromises()
+    const original = mounts.at(-1)!
+    const originalSource = original.frame.contentWindow
+    expect(original.config).toEqual({ ...expectedMarketing, 'metadata[initial_consult_quiz_ref]': attempt.reference })
+    expect(new URL(original.frame.src).searchParams.get('metadata[initial_consult_quiz_ref]')).toBe(attempt.reference)
+    const countBeforeRestore = mounts.length
+    const calendar = wrapper.getComponent(CalComBookingEmbed)
+    const success = (source: MessageEventSource | null, namespace: string) => {
+      window.dispatchEvent(new MessageEvent('message', {
+        source,
+        origin,
+        data: { fullType: `CAL:${namespace}:bookingSuccessfulV2`, data: { uid: 'stale_booking' } }
+      }))
+    }
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))
+    await flushPromises()
+    expect(mounts).toHaveLength(countBeforeRestore)
+    expect(original.frame.isConnected).toBe(true)
+
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    success(originalSource, original.namespace)
+    expect(calendar.emitted('bookingConfirmed')).toBeUndefined()
+    await flushPromises()
+
+    const restored = mounts.at(-1)!
+    expect(mounts).toHaveLength(countBeforeRestore + 1)
+    expect(original.frame.isConnected).toBe(false)
+    expect(restored.frame.isConnected).toBe(true)
+    expect(restored.config).toEqual(expectedMarketing)
+    expect(new URL(restored.frame.src).searchParams.has('metadata[initial_consult_quiz_ref]')).toBe(false)
+    success(originalSource, original.namespace)
+    success(restored.frame.contentWindow, restored.namespace)
+    expect(calendar.emitted('bookingConfirmed')).toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    await flushPromises()
+    expect(mounts).toHaveLength(countBeforeRestore + 1)
+    expect(restored.frame.isConnected).toBe(true)
+  })
 
   it('only serializes the dedicated reference and accepts a valid UID from the current Cal frame', async () => {
     const wrapper = mount(CalComBookingEmbed, {

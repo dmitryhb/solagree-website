@@ -45,11 +45,10 @@ export const useQuizHost = (
   }
 
   const handleAdvance = () => {
-    const fromQuestionId = quizSession.currentQuestionId.value
     const previousPhase = quizSession.phase.value
 
     quizSession.goNext()
-    analytics.trackProgress(fromQuestionId, previousPhase)
+    analytics.trackProgress(previousPhase)
   }
 
   const handleBack = () => {

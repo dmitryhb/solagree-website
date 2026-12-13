@@ -9,6 +9,7 @@ import {
   initialConsultCalEmbedScriptUrl,
   serializeCalBookingContext
 } from '~/utils/calcom-booking-embed'
+import { isInitialConsultQuizToken } from '~/utils/initial-consult-quiz-values'
 
 type EmbedStatus = 'loading' | 'ready' | 'error'
 
@@ -27,6 +28,8 @@ const retryCount = ref(0)
 let loadTimeout: number | undefined
 let activeMountId = 0
 let remountScheduled = false
+let mountedWithQuizReference = false
+let restoredFromPageCache = false
 
 const bookingController = createCalComBookingEmbedController(
   () => EmbedSnippet(initialConsultCalEmbedScriptUrl),
@@ -55,11 +58,13 @@ const mountEmbed = (): void => {
   embedStatus.value = 'loading'
 
   try {
+    const quizReference = restoredFromPageCache ? undefined : props.quizReference
+    mountedWithQuizReference = isInitialConsultQuizToken(quizReference)
     activeMountId = bookingController.mount({
       event: props.event,
       host: bookingEmbed.value,
       trackingContext: props.trackingContext,
-      quizReference: props.quizReference
+      quizReference
     })
 
     loadTimeout = window.setTimeout(() => {
@@ -83,6 +88,14 @@ const remountEmbed = () => {
   })
 }
 
+const onPageShow = (event: PageTransitionEvent) => {
+  if (!event.persisted || !mountedWithQuizReference) return
+
+  // The browser can restore an iframe whose URL still carries the expired visit's reference.
+  restoredFromPageCache = true
+  remountEmbed()
+}
+
 /** Retries from a blank mount point so a failed provider iframe cannot retain stale state. */
 const retryEmbed = (): void => {
   retryCount.value += 1
@@ -96,12 +109,17 @@ watch([
 ], remountEmbed, { flush: 'sync' })
 watch(() => props.quizReference, (reference) => {
   // Intake may complete during the first render. Expiry never restarts an open calendar.
-  if (reference) remountEmbed()
+  if (reference && !restoredFromPageCache) remountEmbed()
 }, { flush: 'sync' })
 
-onMounted(mountEmbed)
+onMounted(() => {
+  if (!import.meta.client) return
+  window.addEventListener('pageshow', onPageShow)
+  mountEmbed()
+})
 
 onBeforeUnmount(() => {
+  window.removeEventListener('pageshow', onPageShow)
   window.clearTimeout(loadTimeout)
   bookingController.unmount()
   bookingEmbed.value?.replaceChildren()
