@@ -179,6 +179,35 @@ describe('visitor quiz to Initial Consult booking', () => {
     expect(mountBooking().reference.value).toBeUndefined()
   })
 
+  it.each(['malformed JSON', 'denied storage reads'])('captures only a fresh quiz after %s', async (failure) => {
+    const savedResult = JSON.stringify({
+      version: 2, phase: 'result', currentQuestionId: 'paymentReadiness', answers: { ...answers, state: 'CA' }
+    })
+    window.localStorage.setItem(solagreeQuizStorageKey, failure === 'malformed JSON' ? savedResult.slice(0, -1) : savedResult)
+    const readStorage = vi.spyOn(Storage.prototype, 'getItem')
+    if (failure === 'denied storage reads') {
+      readStorage.mockImplementation(() => { throw new DOMException('Storage access denied', 'SecurityError') })
+    }
+
+    const quiz = await mountQuiz()
+    expect(readStorage).toHaveBeenCalledWith(solagreeQuizStorageKey)
+    if (failure === 'malformed JSON') expect(window.localStorage.getItem(solagreeQuizStorageKey)).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+    await quiz.finish()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    expect(click(quiz.link())).toBe(true)
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(bookingPath)
+    expect(fetchMock).toHaveBeenCalledOnce()
+    const [url, options] = fetchMock.mock.calls[0]!
+    expect(url).toBe(`${portal}/api/initial-consult/quiz-attempts`)
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      quizAnswers: Object.entries(answers).map(([questionId, value]) => ({ questionId, value }))
+    })
+    expect(mountBooking().reference.value).toBe(attempt.reference)
+  })
+
   it.each([false, true])('captures one live result and consumes it on one booking visit (embedded: %s)', async (embedded) => {
     const quiz = await mountQuiz(embedded)
     await quiz.finish()
@@ -194,7 +223,6 @@ describe('visitor quiz to Initial Consult booking', () => {
 
     expect(router.currentRoute.value.fullPath).toBe(expected)
     expect(router.options.history.state).not.toHaveProperty('reference')
-    expect(JSON.stringify(router.options.history.state)).not.toContain(attempt.confirmationToken)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, options] = fetchMock.mock.calls[0]!
     expect(url).toBe(`${portal}/api/initial-consult/quiz-attempts`)
@@ -207,8 +235,11 @@ describe('visitor quiz to Initial Consult booking', () => {
     })
     expect(trackEvent.mock.calls.filter(([name]) => name === 'quiz_cta_clicked')).toHaveLength(2)
     expect(JSON.stringify(trackEvent.mock.calls)).not.toMatch(/cannot-find|confirmationToken|quizAnswers|tag_ids/)
-    expect(JSON.stringify(window.localStorage)).not.toContain(attempt.reference)
-    expect(JSON.stringify(window.sessionStorage)).not.toContain(attempt.confirmationToken)
+    for (const boundary of [router.options.history.state, trackEvent.mock.calls, window.localStorage, window.sessionStorage]) {
+      const serialized = JSON.stringify(boundary)
+      expect(serialized).not.toContain(attempt.reference)
+      expect(serialized).not.toContain(attempt.confirmationToken)
+    }
 
     const booking = mountBooking()
     expect(booking.reference.value).toBe(attempt.reference)

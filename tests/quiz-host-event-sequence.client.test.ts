@@ -248,12 +248,19 @@ describeClient('quiz host and Google Analytics event order', () => {
       const hostContext = {
         hostId: 'referral-quiz', mode: 'embedded', sessionId: 'quiz-i', trackingId: 'partner-tracking', timestamp
       }
-      expect(short.host).toHaveLength(20)
-      expect(short.host[0]).toStrictEqual({ ...hostContext, type: 'question_viewed', questionId: 'state' })
-      expect(short.host.at(-1)).toStrictEqual({
-        ...hostContext, type: 'cta_clicked', actionId: 'solagree-consult', outcome: 'solagree-fit', policyId: undefined,
-        href: '/book-a-solagree-consult?ref=partner-01', ctaTrackingId: 'book-tracking'
-      })
+      const milestones = ['state', 'children', 'financialScreener', 'spouseContact', 'legalAdvice', 'paymentReadiness']
+      expect(short.host).toStrictEqual([
+        ...milestones.flatMap((questionId, index) => [
+          { ...hostContext, type: 'question_viewed', questionId },
+          { ...hostContext, type: 'question_answered', questionId },
+          { ...hostContext, type: 'progressed', fromQuestionId: questionId, toQuestionId: milestones[index + 1] ?? 'result' }
+        ]),
+        { ...hostContext, type: 'completed', outcome: 'solagree-fit', policyId: undefined },
+        {
+          ...hostContext, type: 'cta_clicked', actionId: 'solagree-consult', outcome: 'solagree-fit', policyId: undefined,
+          href: '/book-a-solagree-consult?ref=partner-01', ctaTrackingId: 'book-tracking'
+        }
+      ])
       const gaContext = {
         host_id: 'referral-quiz', quiz_mode: 'embedded', quiz_session_id: 'quiz-i', tracking_id: 'partner-tracking'
       }
@@ -264,7 +271,6 @@ describeClient('quiz host and Google Analytics event order', () => {
           ...gaContext, action_id: 'solagree-consult', cta_tracking_id: 'book-tracking', outcome: 'solagree-fit', policy_id: undefined
         }]
       ])
-      expect(JSON.stringify(short.host)).not.toMatch(/"progress"|"value"|"tags"|parenting|spouseCooperation|financialDetails|cannot-find/)
     } finally {
       iframe.remove()
     }
