@@ -89,7 +89,7 @@ process.stdout.write('200')
   }
   const host = request => spawnSync('python3', [join(directory, 'scripts/lib/release-host.py')], { input: JSON.stringify({ root: target, store, policy, ...request }), env, cwd: directory, encoding: 'utf8' })
   function inventory(path) {
-    return JSON.parse(execFileSync('python3', ['-c', `import sys,json; import importlib.util; spec=importlib.util.spec_from_file_location('release_host',sys.argv[1]); module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module); inventory=module.inventory; print(json.dumps(inventory(sys.argv[2])))`, join(directory, 'scripts/lib/release-host.py'), path], { encoding: 'utf8' }))
+    return JSON.parse(execFileSync('python3', ['-B', '-c', `import sys,json; import importlib.util; spec=importlib.util.spec_from_file_location('release_host',sys.argv[1]); module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module); inventory=module.inventory; print(json.dumps(inventory(sys.argv[2])))`, join(directory, 'scripts/lib/release-host.py'), path], { encoding: 'utf8' }))
   }
   function bundle(destination = join(directory, 'bundle')) {
     rmSync(destination, { recursive: true, force: true })
