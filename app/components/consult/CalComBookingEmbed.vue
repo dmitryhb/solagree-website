@@ -24,9 +24,8 @@ const emit = defineEmits<{
 
 const bookingEmbed = ref<HTMLElement | null>(null)
 const embedStatus = ref<EmbedStatus>('loading')
-const retryCount = ref(0)
+const embedKey = ref(0)
 let loadTimeout: number | undefined
-let activeMountId = 0
 let remountScheduled = false
 let mountedWithQuizReference = false
 let restoredFromPageCache = false
@@ -48,19 +47,18 @@ const bookingController = createCalComBookingEmbedController(
   }
 )
 
-/** Clears the current Cal.com DOM and starts a new namespaced inline embed. */
+/** Starts a namespaced inline embed on the current mount point. */
 const mountEmbed = (): void => {
   if (!import.meta.client || !bookingEmbed.value) {
     return
   }
 
-  window.clearTimeout(loadTimeout)
   embedStatus.value = 'loading'
 
   try {
     const quizReference = restoredFromPageCache ? undefined : props.quizReference
     mountedWithQuizReference = isInitialConsultQuizToken(quizReference)
-    activeMountId = bookingController.mount({
+    const mountId = bookingController.mount({
       event: props.event,
       host: bookingEmbed.value,
       trackingContext: props.trackingContext,
@@ -68,7 +66,7 @@ const mountEmbed = (): void => {
     })
 
     loadTimeout = window.setTimeout(() => {
-      if (bookingController.isActive(activeMountId) && embedStatus.value === 'loading') {
+      if (bookingController.isActive(mountId) && embedStatus.value === 'loading') {
         embedStatus.value = 'error'
       }
     }, 15000)
@@ -79,10 +77,16 @@ const mountEmbed = (): void => {
 }
 
 const remountEmbed = () => {
-  bookingController.unmount()
-  if (remountScheduled) return
+  if (!import.meta.client || remountScheduled) return
   remountScheduled = true
+  bookingController.unmount()
+  window.clearTimeout(loadTimeout)
+
+  // Cal can replay an inline command after its script loads. Replace the node
+  // so an older command can only append to its detached target.
+  embedKey.value += 1
   void nextTick(() => {
+    if (!remountScheduled) return
     remountScheduled = false
     mountEmbed()
   })
@@ -93,12 +97,6 @@ const onPageShow = (event: PageTransitionEvent) => {
 
   // The browser can restore an iframe whose URL still carries the expired visit's reference.
   restoredFromPageCache = true
-  remountEmbed()
-}
-
-/** Retries from a blank mount point so a failed provider iframe cannot retain stale state. */
-const retryEmbed = (): void => {
-  retryCount.value += 1
   remountEmbed()
 }
 
@@ -115,10 +113,11 @@ watch(() => props.quizReference, (reference) => {
 onMounted(() => {
   if (!import.meta.client) return
   window.addEventListener('pageshow', onPageShow)
-  mountEmbed()
+  if (!remountScheduled) mountEmbed()
 })
 
 onBeforeUnmount(() => {
+  remountScheduled = false
   window.removeEventListener('pageshow', onPageShow)
   window.clearTimeout(loadTimeout)
   bookingController.unmount()
@@ -140,7 +139,7 @@ onBeforeUnmount(() => {
     </p>
 
     <div
-      :key="retryCount"
+      :key="embedKey"
       ref="bookingEmbed"
       class="calcom-booking-embed__frame"
       :data-calcom-event-path="event.eventPath"
@@ -155,7 +154,7 @@ onBeforeUnmount(() => {
       <p>We couldn’t load booking options right now. Please try again.</p>
       <button
         type="button"
-        @click="retryEmbed"
+        @click="remountEmbed"
       >
         Retry booking options
       </button>

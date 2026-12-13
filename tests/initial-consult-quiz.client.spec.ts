@@ -18,19 +18,27 @@ import BookingRoute from '../app/pages/book-a-solagree-consult/index.vue'
 import type { CalComEmbedInlineOptions } from '../app/utils/calcom-booking-embed'
 
 const mounts = vi.hoisted(() => [] as { frame: HTMLIFrameElement, config: Record<string, string>, namespace: string }[])
+const calInline = vi.hoisted(() => ({
+  delayed: false,
+  queue: [] as (() => void)[]
+}))
 vi.mock('@calcom/embed-snippet', () => ({
   default: () => {
     const client = (_method: string, namespace: string) => {
       client.ns[namespace] = (method: string, { elementOrSelector, config }: CalComEmbedInlineOptions) => {
         if (method !== 'inline') return
-        const frame = document.createElement('iframe')
-        frame.name = `cal-embed=${namespace}`
-        // Model the provider URL without making a network request.
-        const url = new URL('https://solagree.cal.com/initial-consult/embed')
-        url.search = new URLSearchParams(config).toString()
-        Object.defineProperty(frame, 'src', { value: url.href })
-        elementOrSelector.appendChild(frame)
-        mounts.push({ frame, config, namespace })
+        const appendFrame = () => {
+          const frame = document.createElement('iframe')
+          frame.name = `cal-embed=${namespace}`
+          // Model the provider URL without making a network request.
+          const url = new URL('https://solagree.cal.com/initial-consult/embed')
+          url.search = new URLSearchParams(config).toString()
+          Object.defineProperty(frame, 'src', { value: url.href })
+          elementOrSelector.appendChild(frame)
+          mounts.push({ frame, config, namespace })
+        }
+        if (calInline.delayed) calInline.queue.push(appendFrame)
+        else appendFrame()
       }
     }
     client.ns = {} as Record<string, (method: string, options: CalComEmbedInlineOptions) => void>
@@ -74,6 +82,8 @@ beforeEach(() => {
   })
   window.localStorage.clear()
   mounts.length = 0
+  calInline.delayed = false
+  calInline.queue.length = 0
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-13T09:00:00.000Z'))
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('matchMedia', () => ({ matches: true }))
@@ -428,6 +438,48 @@ describe('quiz reference in the Cal embed', () => {
   }
   const bookingEvent = { id: 'first-available', label: 'First Available', eventPath: 'initial-consults/zoom' } as const
   const expectedMarketing = { 'metadata[journey_id]': tracking.journey_id, ref: tracking.ref }
+
+  it('lets delayed Cal commands mount only the latest calendar into the live page', async () => {
+    calInline.delayed = true
+    const wrapper = mount(CalComBookingEmbed, {
+      attachTo: document.body,
+      props: { event: bookingEvent, trackingContext: {} }
+    })
+    disposals.push(() => wrapper.unmount())
+    const firstHost = wrapper.get('.calcom-booking-embed__frame').element
+    expect(calInline.queue).toHaveLength(1)
+
+    await wrapper.setProps({ trackingContext: tracking, quizReference: attempt.reference })
+    await Vue.nextTick()
+    expect(calInline.queue).toHaveLength(2)
+    expect(mounts).toHaveLength(0)
+
+    // The SDK drains inline commands with the elements they captured before it loaded.
+    calInline.queue.splice(0).forEach(appendFrame => appendFrame())
+    expect(mounts).toHaveLength(2)
+    const ordinary = mounts[0]!
+    const current = mounts[1]!
+    expect(wrapper.findAll('iframe').map(frame => frame.element)).toEqual([current.frame])
+    expect(ordinary.frame.parentElement).toBe(firstHost)
+    expect(ordinary.frame.isConnected).toBe(false)
+    expect(current.frame.isConnected).toBe(true)
+    expect(current.frame.name).toBe(`cal-embed=${current.namespace}`)
+    expect(ordinary.config).toEqual({})
+    expect(current.config).toEqual({ ...expectedMarketing, 'metadata[initial_consult_quiz_ref]': attempt.reference })
+    expect(new URL(current.frame.src).searchParams.get('metadata[initial_consult_quiz_ref]')).toBe(attempt.reference)
+
+    const success = (namespace: string) => {
+      window.dispatchEvent(new MessageEvent('message', {
+        origin,
+        source: current.frame.contentWindow,
+        data: { fullType: `CAL:${namespace}:bookingSuccessfulV2`, data: { uid: 'delayed_booking' } }
+      }))
+    }
+    success(ordinary.namespace)
+    expect(wrapper.emitted('bookingConfirmed')).toBeUndefined()
+    success(current.namespace)
+    expect(wrapper.emitted('bookingConfirmed')).toEqual([['delayed_booking']])
+  })
 
   it('restores a claimed booking visit from the page cache with a new ordinary frame', async () => {
     const quiz = await mountQuiz(true)
