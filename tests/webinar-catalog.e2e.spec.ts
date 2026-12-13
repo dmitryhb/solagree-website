@@ -7,6 +7,26 @@ const events = [
   { id: 'public-past', title: 'Working together', description: 'Our recent session.', host: 'Anne', startsAt: '2026-01-01T18:00:00Z', timeZone: 'America/New_York', format: 'live', audience: 'public', state: 'recording_coming_soon' }
 ]
 
+test('both public webinar addresses retain their query and attorney registration page', async ({ page }) => {
+  await page.route(/\/api\/public\/webinars$/, route => route.fulfill({ json: { webinars: [] } }))
+  for (const [source, linkName, path] of [
+    ['/attorneys', 'Watch the Partner Briefing', '/webinar/'],
+    ['/webinars', 'Register to watch: Add flat-fee cases without adding staff', '/webinar']
+  ]) {
+    await page.goto(source)
+    const briefing = page.getByRole('link', { name: linkName, exact: true }).first()
+    await expect(briefing).toHaveAttribute('href', path)
+    await briefing.click()
+    await expect(page.getByRole('button', { name: 'Watch Now' })).toBeVisible()
+
+    const response = await page.goto(`${path}?source=hir-753`)
+    expect(response?.status()).toBe(200)
+    await expect(page).toHaveURL(url => url.pathname === path && url.search === '?source=hir-753')
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/webinar$/)
+    await expect(page.getByRole('button', { name: 'Watch Now' })).toBeVisible()
+  }
+})
+
 test('catalogue recovers from failure and safely handles an empty response', async ({ page }) => {
   let available = false
   await page.route(/\/api\/public\/webinars$/, async route => {
