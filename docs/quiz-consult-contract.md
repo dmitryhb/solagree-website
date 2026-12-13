@@ -1,33 +1,17 @@
-# Quiz Answers in Consult Requests
+# Visitor quiz answers for Initial Consults
 
-This document records the current website-to-Portal contract for stored quiz answers. It describes existing behavior; it does not add a completion or retention policy.
+## Eligibility
 
-## Current inclusion behavior
+The branching visitor quiz on the Website and its co-branded embeds can pass answers to a paid Initial Consult. The partner case qualifier never supplies a visitor snapshot. Ordinary booking links and the existing public referral parameter continue to work independently.
 
-- `app/composables/useQuizSession.ts` stores v2 quiz sessions in `localStorage` under `solagree.quiz.session.v1`. The persisted shape in `app/types/quiz.ts` contains the phase, current question, answers, and progress. It has no creation, completion, or expiry timestamp.
-- `app/utils/quiz-navigation.ts` accepts the current v2 format and the supported v1 format. It migrates v1 `complete` to v2 `result`, validates answers against `app/data/quiz-schema.ts`, removes unknown questions and option IDs, deduplicates multi-select values, and prunes answers for hidden questions.
-- `app/utils/consult-quiz-answers.ts` uses that same parser. A valid partial (`question`) or completed (`result`, including migrated v1 `complete`) session contributes all normalized visible answers. Malformed JSON, unsupported versions/phases, invalid answer shapes, and localStorage access errors contribute no answers.
-- `app/components/consult/ConsultRequestForm.vue` reads the snapshot when the consult form is submitted. `app/services/consult-request-api.ts` sends the resulting `quizAnswers` list without changing its shape. `shared/types/consult-request.ts` defines each entry as question ID, canonical question text, schema-backed value, and canonical answer labels; it contains no session phase or timestamp.
+The browser keeps the existing v1/v2 quiz session for visitors who return to the quiz. Only a live transition to a fully answered result creates a fresh, in-memory attempt. A restored result, an incomplete quiz, a reset or a direct visit to booking supplies no attempt. The first eligible same-frame booking click within 30 minutes consumes that completion. The booking page never searches browser storage for answers. The legacy consult request form always sends an empty `quizAnswers` list because its separate delivery path includes HubSpot.
 
-## Portal boundary evidence
+## Private handoff
 
-The adjacent Portal repository was inspected read-only at commit `137597c7b0ea437e97b9f92c37e2d1b76df31a1c`:
+1. With `NUXT_PUBLIC_INITIAL_CONSULT_QUIZ_ENABLED=true`, the Website posts the completed visible branch to the Portal's `/api/initial-consult/quiz-attempts` endpoint. The 8 KiB request contains a fresh attempt ID, the source `quiz` and the existing list of question IDs, question text, values and answer labels. Portal applies the legacy normalizer and checks exact options against the shared catalog. A failed or timed-out intake leaves ordinary booking available.
+2. Portal returns two independent opaque values and an expiry. A single router navigation passes them in memory. Only the opaque reference goes into Cal's `metadata[initial_consult_quiz_ref]`. The public booking URL gains no quiz parameters. The parent Website page checks the active frame, exact Cal origin and namespaced success event, then sends the original booking UID and private token directly to the Portal confirmation endpoint.
+3. Portal can attach the snapshot to one consultation when the confirmed UID and authorized canonical root read agree. Booking and confirmation must fall within the two-hour enrollment window. Unconfirmed answers expire at its end. Confirmed, unbound answers have an additional 24 hours for readback. The Portal worker purges expired unbound rows. Missing or conflicting evidence leaves the admin panel empty. Attached answers stay on the consultation through results and case creation.
 
-- `portal/server/utils/consult-requests/validation.ts` (`normalizeConsultQuizAnswers`) enforces list limits plus text shape and length for every submitted field. It does not have the website quiz schema or a completion timestamp.
-- `portal/server/utils/consult-requests/creation.ts` persists the normalized list in the consult request's `quiz_answers` value.
-- `portal/server/utils/hubspot/form-submissions.ts` serializes a non-empty normalized list to `solagree_quiz_payload`.
-- `portal/shared/types/consult-requests.ts` uses the same answer-list payload shape and defines no phase, capture time, expiry time, or retention metadata.
+## Verification
 
-## Retention and completion policy
-
-There is currently no age check or TTL in the website snapshot reader, and no captured-at value exists from which to calculate one. Valid partial and completed snapshots remain eligible until quiz reset, invalid-snapshot cleanup, browser storage removal, or replacement by later quiz activity. Portal records and downstream HubSpot data have no separate quiz-answer retention rule in the inspected code.
-
-A future product decision must define all of the following before behavior changes:
-
-1. whether consult requests include partial sessions, completed sessions, or both;
-2. the TTL duration and the event from which age is measured;
-3. migration behavior for supported snapshots that have no timestamp;
-4. whether an expired snapshot is only omitted from a consult request or also removed from localStorage; and
-5. whether persisted Portal and HubSpot quiz data has a separate retention period.
-
-Any completion-only or TTL policy needs explicit authorization, a timestamp/schema migration, and migration tests. Until then, safe schema validation is applied without changing the existing inclusion behavior or payload shape.
+Both capture and Portal attachment default off. Keep them off pending separately approved verification of the success callback and canonical metadata for paid Phone and Zoom bookings, including reschedules and cancellation. Synthetic fixtures cannot establish provider behavior. The Portal documents intake, worker scheduling and the required migration in its `docs/initial-consult-quiz-intake.md` and `docs/initial-consult-quiz-binding.md`.

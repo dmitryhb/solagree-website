@@ -41,10 +41,10 @@ criteria, so it is not the same as the number of checked boxes.
   Fit).
 - Progress is the score divided by the total weight (13), not by the number of
   criteria.
-- Analytics events (`criterion_toggled`, `completed`, `outcome_changed`,
-  `cta_clicked`) carry the weighted `score` and `progress`, and the
-  `criteria_met` analytics parameter carries the weighted score too. Figures
-  from before the weighting change are not comparable with later ones.
+- Scoring and progress stay in the qualifier. Host and analytics events omit
+  criterion IDs, selections, exact scores and progress. Aggregate outcomes and
+  CTA tracking remain available. Following the booking link never submits
+  partner selections as visitor quiz answers.
 
 ## Saved sessions and renamed criteria
 

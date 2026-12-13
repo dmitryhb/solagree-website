@@ -44,13 +44,17 @@ When analytics is enabled, the quiz emits bounded integration events:
 
 Vue hosts can listen via `@host-event`. Embedded iframe hosts can opt into `postMessage`.
 
+Host and analytics events omit answer values, answer-derived tags and conditional
+question paths. Integration code should use aggregate outcomes and CTA tracking.
+The [Initial Consult handoff](quiz-consult-contract.md) runs separately from event delivery.
+
 Callback delivery and iframe delivery are independent. An enabled iframe bridge with a missing, wildcard (`*`), malformed, non-web, or path-bearing target origin is rejected and sends no parent-window message; Vue `@host-event` callbacks still receive the event. `/quiz/embed` continues to work with the default bridge-off configuration.
 
 The persisted v2 quiz snapshot may include `hasCompletedAttempt: true`. This optional metadata prevents a completed attempt from emitting `completed` again after Result → Back → reload → Next. Older v1/v2 snapshots remain valid, restored result snapshots are treated as already completed, and an explicit Reset starts the next logical attempt.
 
 ## Intentional Boundaries
 
-- No backend or CMS coupling
+- The evaluator and host events are independent of the Portal booking handoff.
 - No host-specific branching inside the evaluator
 - No provider-specific analytics SDK in the quiz core
 - No result-policy changes beyond resolving CTA destinations and event emission
