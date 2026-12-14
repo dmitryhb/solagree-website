@@ -1,3 +1,5 @@
+import { homedir } from 'node:os'
+import { randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -94,6 +96,19 @@ try {
       rsync.push(`${temporary}/`, `${target.user}@${target.host}:${incoming.path}/`)
       execFileSync('rsync', rsync, { stdio: 'inherit' })
       result = remote({ ...options, mode: 'promote', token: incoming.token })
+    }
+    if (environment === 'staging' && !process.env.TEST_TARGET_ROOT && !process.env.TEST_DEPLOY_LOG) {
+      // Only remote promote/rollback reaches here, after the public acceptance check.
+      try {
+        const hook = join(homedir(), '.local/share/hirebrains-staging/register.py')
+        const input = JSON.stringify({
+          pipeline: 'solagree-website-staging', environment, outcome: rollback ? 'rolled-back' : 'activated',
+          commit: result.commit, activation: randomUUID().replaceAll('-', ''), at: new Date().toISOString(),
+        })
+        execFileSync('python3', [hook, 'receive'], { input, cwd: root, stdio: ['pipe', 'inherit', 'inherit'], timeout: 110000 })
+      } catch {
+        console.warn('Website switched. Check the Linear staging queue and activation result. Do not redeploy.')
+      }
     }
     console.log(`Activated immutable release ${result.id}; previous ${result.previous ?? 'absent'}; commit ${result.commit}`)
   } else if (!inspect) {

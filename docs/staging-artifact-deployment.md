@@ -39,3 +39,9 @@ Use `--inspect` for the current release/inventory and
 `--rollback=<retained-release-id>` for verified rollback without a rebuild or
 upload. Both candidate and public HTTP checks are mandatory. The joint launch
 order and external acceptance remain owned by HIR-275.
+
+## Linear staging receipt
+
+After the publisher confirms a staging promotion or rollback and the public checks pass, the Mac calls `~/.local/share/hirebrains-staging/register.py receive` with the manifest commit, a unique activation key and confirmation time. It skips inspection, dry runs, host fixtures and production. Keep the printed release ID for reconciliation.
+
+If registration warns, check `~/.local/state/hirebrains-staging` and run `python3 ~/.local/share/hirebrains-staging/register.py retry` for queued events. Never repeat deployment to repair registration. The receiver uses the operator's hirebrains_linear login. A rollback gets a separate entry and leaves plans open. Only a matching ready staging plan can be completed by a forward promotion. Release notes and production remain manual decisions.
