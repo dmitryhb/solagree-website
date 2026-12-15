@@ -87,6 +87,20 @@ Take our quick quiz to see whether the process fits your situation.
     ])
   })
 
+  it.each(['//example.com/path', '/\\example.com/path'])('keeps a network-path link (%s) as visible text', (destination) => {
+    const link = `[Link](${destination})`
+
+    expect(parseArticleInlineContent(link)).toEqual([{ type: 'text', value: link }])
+  })
+
+  it.each(['//example.com/path', '/\\example.com/path'])('keeps a network-path image (%s) as visible text', (destination) => {
+    const image = `![Image](${destination})`
+
+    expect(parseArticleBody(image)).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', value: image }] }
+    ])
+  })
+
   it('keeps :::callout constructs visible when the CTA link is missing or unsafe', () => {
     const blocks = parseArticleBody([
       ':::callout',
