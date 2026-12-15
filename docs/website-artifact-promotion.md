@@ -26,7 +26,9 @@ proof. A changed template, symlink or any other hidden file fails closed. Host
 BasicAuth files are never part of this packaged artifact and remain preserved.
 The manifest writer, preparation, uploader and candidate host all execute the
 same static artifact policy. Separate staging meeting mode still requires its
-explicit native-activation approval at each policy boundary.
+explicit native-activation approval at each policy boundary. Separate
+production meeting mode requires `PRODUCTION_NATIVE_ACTIVATION_APPROVED=true`
+and valid distinct Zoom and Phone paths for every published option.
 
 The command deletes any previous proof before starting. A failed command or
 source change leaves no proof. A successful proof records the source commit,
@@ -52,6 +54,9 @@ Both operations use the fixed reviewed SSH destinations. Staging retains
 BasicAuth and never changes `.htaccess` or nginx configuration. Credentials go
 through stdin, never command arguments, proof files or release metadata.
 `--skip-route-check` is rejected.
+Both environments require the destination key in SSH `known_hosts` for the
+control connection and uploads. Production operations also require
+`DEPLOY_CONFIRM_PRODUCTION=yes` or `--i-confirm-production-deploy`.
 
 ## Store, transactions and retained content
 
@@ -102,8 +107,8 @@ The complete candidate public tree and original private bundle are sealed by
 hash inventories. The release id hashes both inventories. After rechecking the
 candidate and active inventories, `os.replace` switches one webroot symlink on
 the same filesystem. Readers see a complete previous or next tree. The shared
-HTTP contract is checked again through the public hostname (staging auth and
-production pre-DNS resolve/TLS behavior retained). A failure restores the old
+HTTP contract is checked again through the public hostname with staging auth
+or production's pinned resolve and verified TLS. A failure restores the old
 symlink while still holding the lock, or removes the initial symlink on failed
 first bootstrap. Only successful public checks produce an acceptance record.
 A failed upload or pre-switch check never changes the active release.
@@ -119,6 +124,13 @@ Composition preserves:
 - remote-only files and directories recorded in the active sealed inventory;
 - versioned Partner Terms, their metadata and unclassified legal history;
 - every prior `_nuxt/` asset except mutable `_nuxt/builds/latest.json`.
+
+Production composition reserves the root release manifest for the private
+bundle and drops any public copy left by an earlier release. Production nginx
+must include the separately installed
+`config/nginx/production-private-files.conf` so both the manifest path and the
+host-owned `.htaccess` path return HTTP 404. Staging keeps its existing manifest
+publication behavior.
 
 A differing same-name retained asset or immutable legal document fails.
 For an ordinary remote-only file, a differing first claim by the next manifest
@@ -187,7 +199,8 @@ Neither bootstrap nor conversion is performed by local tests.
 ## Authorized release and rollback operation
 
 Use the same explicit `NUXT_PUBLIC_GA_MEASUREMENT_ID` for proof generation,
-inspection and promotion when analytics is enabled. Missing/empty disables it.
+inspection and promotion when analytics is enabled. Production requires
+`ANALYTICS_DISABLED=true` when the ID is empty. Staging can use an empty ID.
 After the separate live-release authorization and prepared-host acceptance:
 
 ```bash
@@ -200,7 +213,8 @@ RELEASE_EXPECTED_TARGET_SHA256=<reviewed-active-hash> \
 RELEASE_TARGET_QUIESCED=true npm run deploy:staging -- --skip-build
 ```
 
-Production uses the equivalent `production`/`deploy:production` commands.
+Production uses the equivalent `production`/`deploy:production` commands with
+explicit production confirmation and the reviewed TLS trust settings.
 Record the printed new and previous release ids. Keep a private copy of both
 manifest and proof in the release evidence. No environment override can redirect
 these commands to an unreviewed host or Portal origin.

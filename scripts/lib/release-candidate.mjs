@@ -7,7 +7,7 @@ import { verifyStaticPolicy } from './static-artifact-policy.mjs'
 
 try {
   const request = JSON.parse(readFileSync(0, 'utf8'))
-  verifyStaticPolicy(request.artifactDirectory, JSON.parse(readFileSync(join(request.artifactDirectory, 'release-manifest.json'))), request.env)
+  await verifyStaticPolicy(request.artifactDirectory, JSON.parse(readFileSync(join(request.artifactDirectory, 'release-manifest.json'))), request.env)
   await checkRoutes(request)
 } catch (error) {
   console.error(`Candidate HTTP check failed: ${error.message}`)

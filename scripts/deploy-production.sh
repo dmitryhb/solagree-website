@@ -21,10 +21,15 @@ for arg in "$@"; do
     --skip-build) SKIP_BUILD=true ;;
     --inspect) SKIP_BUILD=true; RELEASE_ARGS+=(--inspect) ;;
     --rollback=*) SKIP_BUILD=true; RELEASE_ARGS+=("$arg") ;;
+    --i-confirm-production-deploy) export DEPLOY_CONFIRM_PRODUCTION=yes ;;
     --skip-route-check) echo "Route checks are mandatory for immutable promotion and rollback." >&2; exit 1 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
+if [ "${DEPLOY_CONFIRM_PRODUCTION:-}" != yes ]; then
+  echo "Production releases require DEPLOY_CONFIRM_PRODUCTION=yes or --i-confirm-production-deploy." >&2
+  exit 1
+fi
 
 # Resolve and validate destination even when reusing an existing build.
 export NUXT_PUBLIC_DEPLOYMENT_ENVIRONMENT="production"
@@ -40,6 +45,7 @@ if [ "$SKIP_BUILD" = false ]; then
   export NUXT_PUBLIC_PORTAL_URL="$PRODUCTION_PORTAL_URL"
   export NUXT_PUBLIC_PORTAL_API_BASE_URL="$PRODUCTION_PORTAL_API_BASE_URL"
   export NUXT_PUBLIC_GA_MEASUREMENT_ID="$PRODUCTION_GA_MEASUREMENT_ID"
+  export NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_MEETING_METHOD_MODE="${NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_MEETING_METHOD_MODE-mixed}"
   export NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_FIRST_AVAILABLE_EVENT_PATH="$PRODUCTION_CALCOM_FIRST_AVAILABLE_EVENT_PATH"
   export NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_TAJ_EVENT_PATH="$PRODUCTION_CALCOM_TAJ_EVENT_PATH"
   export NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_STACIE_EVENT_PATH="$PRODUCTION_CALCOM_STACIE_EVENT_PATH"
@@ -54,6 +60,7 @@ if [ "$SKIP_BUILD" = false ]; then
 fi
 
 # config/nginx/co-branded-noindex.conf must already be installed on the host.
+# config/nginx/production-private-files.conf protects the reserved HTTP paths.
 # scripts/verify-deployed-routes.mjs shares its acceptance contract with the
 # private candidate and post-switch checks in scripts/release-upload.mjs.
 node "$ROOT_DIR/scripts/release-upload.mjs" "${RELEASE_ARGS[@]}"

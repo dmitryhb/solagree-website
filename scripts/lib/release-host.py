@@ -19,7 +19,10 @@ import tempfile
 import uuid
 
 GATES = ["npm run lint", "npm run typecheck", "npm test", "npm run test:release-host", "npm run generate", "node scripts/verify-release-artifact.mjs", "node scripts/verify-sitemap.mjs"]
-RUNTIME = ["scripts/lib/route-http-contract.mjs", "scripts/lib/release-candidate.mjs", "scripts/lib/static-artifact-policy.mjs", "config/nginx/co-branded-noindex.conf", "config/nginx/legacy-redirects.conf"]
+LEGACY_RUNTIME = {"scripts/lib/route-http-contract.mjs", "scripts/lib/release-candidate.mjs", "scripts/lib/static-artifact-policy.mjs", "config/nginx/co-branded-noindex.conf", "config/nginx/legacy-redirects.conf"}
+BOOKING_RUNTIME = "shared/initial-consult-booking.ts"
+RUNTIME = LEGACY_RUNTIME | {BOOKING_RUNTIME}
+MANIFEST = "release-manifest.json"
 
 
 def digest(data):
@@ -74,17 +77,17 @@ def preserved(path):
     return bool(hidden or immutable_legal or retained_asset)
 
 
-def verify_bundle(bundle, policy):
+def verify_bundle(bundle, policy, *, allow_legacy_runtime=False):
     artifact = os.path.join(bundle, "artifact")
     actual = inventory(artifact)["files"]
-    manifest_bytes = bytes_at(os.path.join(artifact, "release-manifest.json"))
+    manifest_bytes = bytes_at(os.path.join(artifact, MANIFEST))
     manifest = json.loads(manifest_bytes)
     proof = load(os.path.join(bundle, "release-proof.json"))
     if manifest.get("schemaVersion") != 1 or not re.fullmatch(r"[a-f0-9]{40}", manifest.get("commit", "")):
         raise ValueError("invalid artifact identity")
     if any(manifest.get(key) != value for key, value in policy.items()):
         raise ValueError("artifact environment or GA policy does not match destination")
-    del actual["release-manifest.json"]
+    del actual[MANIFEST]
     if actual != manifest.get("files") or any(path not in actual for path in ["index.html", "200.html", "webinars/index.html", "sitemap.xml"]):
         raise ValueError("uploaded artifact hashes do not match manifest")
     for path in actual:
@@ -95,7 +98,8 @@ def verify_bundle(bundle, policy):
     if proof.get("gates") != [{"command": command, "exitCode": 0} for command in GATES] or not re.fullmatch(r"[a-f0-9]{40}", proof.get("tree", "")) or not re.fullmatch(r"[a-f0-9]{64}", proof.get("lockSha256", "")):
         raise ValueError("release proof lacks successful preflight gates or source identity")
     runtime = inventory(os.path.join(bundle, "runtime"))["files"]
-    if set(runtime) != set(RUNTIME) or runtime != proof.get("runtime"):
+    valid_runtime = set(runtime) == RUNTIME or (allow_legacy_runtime and set(runtime) == LEGACY_RUNTIME)
+    if not valid_runtime or runtime != proof.get("runtime"):
         raise ValueError("candidate runtime does not match verified preflight contract")
     return manifest
 
@@ -170,17 +174,32 @@ class Host:
             raise ValueError("active release lacks public acceptance; inspect and roll back to a retained accepted release")
         return before
 
-    def candidate_http(self, release, public=False):
-        runtime = os.path.join(release, "bundle", "runtime")
-        artifact = os.path.join(release, "public")
-        check = {"artifactDirectory": artifact, "legacyRedirect": self.request["policy"]["environment"] == "production", "httpContext": "isolated-candidate"}
+    def candidate_http(self, release, public=False, existing=False):
+        bundle = os.path.join(release, "bundle")
+        runtime = os.path.join(bundle, "runtime")
+        webroot = os.path.join(release, "public")
+        environment = self.request["policy"]["environment"]
+        check = {"artifactDirectory": os.path.join(bundle, "artifact"), "legacyRedirect": environment == "production", "httpContext": "isolated-candidate"}
+        env = {
+            **os.environ,
+            "STAGING_BASIC_AUTH_USER": "",
+            "STAGING_BASIC_AUTH_PASSWORD": "",
+            "STAGING_NATIVE_ACTIVATION_APPROVED": "true" if self.request.get("nativeActivationApproved") else "",
+            "PRODUCTION_NATIVE_ACTIVATION_APPROVED": "true" if existing or self.request.get("productionNativeActivationApproved") is True else "",
+        }
         if public:
             check.update(self.request["publicCheck"])
             # Derive this after caller options: no generic catalogue bypass.
-            check["httpContext"] = "public-" + self.request["policy"]["environment"]
+            check["httpContext"] = "public-" + environment
             # Credentials exist in stdin only. Neither proof nor release metadata
             # stores them. Public staging BasicAuth is never disabled.
-            check["env"] = {**os.environ, **self.request.get("auth", {}), "STAGING_NATIVE_ACTIVATION_APPROVED": "true" if self.request.get("nativeActivationApproved") else ""}
+            if environment == "staging":
+                env.update(self.request.get("auth", {}))
+            if check.get("caCert"):
+                # Previously accepted runtimes read curl's CA override from the
+                # environment. Current runtimes also pass the explicit option.
+                env["CURL_CA_BUNDLE"] = check["caCert"]
+            check["env"] = env
             return subprocess.run(["node", os.path.join(runtime, "scripts/lib/release-candidate.mjs")], input=canonical(check), stdout=sys.stderr, check=True)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -198,7 +217,7 @@ class Host:
 error_log {nginx}/error.log;
 events {{ worker_connections 64; }}
 http {{ access_log off; default_type text/html; server {{
-listen 127.0.0.1:{port}; server_name localhost; root {artifact};
+listen 127.0.0.1:{port}; server_name localhost; root {webroot};
 include {runtime}/config/nginx/co-branded-noindex.conf;
 include {runtime}/config/nginx/legacy-redirects.conf;
 location / {{ try_files $uri $uri/ /200.html; }}
@@ -209,16 +228,19 @@ location / {{ try_files $uri $uri/ /200.html; }}
                 subprocess.run(["nginx", "-p", nginx + "/", "-c", config, "-t"], stdout=sys.stderr, stderr=sys.stderr, check=True)
                 subprocess.run(["nginx", "-p", nginx + "/", "-c", config], stdout=sys.stderr, stderr=sys.stderr, check=True)
                 started = True
-                check.update({"baseUrl": f"http://127.0.0.1:{port}", "env": {**os.environ, "STAGING_BASIC_AUTH_USER": "", "STAGING_BASIC_AUTH_PASSWORD": "", "STAGING_NATIVE_ACTIVATION_APPROVED": "true" if self.request.get("nativeActivationApproved") else ""}})
+                check.update({"baseUrl": f"http://127.0.0.1:{port}", "env": env})
                 subprocess.run(["node", os.path.join(runtime, "scripts/lib/release-candidate.mjs")], input=canonical(check), stdout=sys.stderr, check=True)
             finally:
                 if started:
                     subprocess.run(["nginx", "-p", nginx + "/", "-c", config, "-s", "quit"], stdout=sys.stderr, stderr=sys.stderr, check=True)
 
     def activate(self, bundle, before):
-        manifest = verify_bundle(bundle, self.request["policy"])
+        policy = self.request["policy"]
+        rolling_back = self.request["mode"] == "rollback"
+        manifest = verify_bundle(bundle, policy, allow_legacy_runtime=rolling_back)
+        private_manifest = policy["environment"] == "production"
         previous = os.path.join(self.store, "releases", before["id"]) if before["id"] else None
-        previous_manifest = load(os.path.join(previous, "bundle/artifact/release-manifest.json")) if previous else {"files": {}}
+        previous_manifest = load(os.path.join(previous, "bundle/artifact", MANIFEST)) if previous else {"files": {}}
         candidate = tempfile.mkdtemp(prefix="compose-", dir=self.store)
         try:
             public = os.path.join(candidate, "public")
@@ -238,7 +260,15 @@ location / {{ try_files $uri $uri/ /200.html; }}
                         raise ValueError("artifact conflicts with protected legal history or retained asset")
                     if path not in previous_manifest["files"]:
                         raise ValueError("artifact conflicts with a remote-only file; automatic ownership takeover is forbidden")
-            for path in [*manifest["files"], "release-manifest.json"]:
+            public_files = dict(manifest["files"])
+            if private_manifest:
+                # Remove the known public copy inherited from an older release.
+                manifest_path = os.path.join(public, MANIFEST)
+                if os.path.lexists(manifest_path):
+                    os.unlink(manifest_path)
+            else:
+                public_files[MANIFEST] = digest(bytes_at(os.path.join(bundle, "artifact", MANIFEST)))
+            for path in public_files:
                 destination = os.path.join(public, path)
                 # Avoid replacing a directory or using a former file as parent.
                 os.makedirs(os.path.dirname(destination), exist_ok=True)
@@ -247,9 +277,9 @@ location / {{ try_files $uri $uri/ /200.html; }}
                 shutil.copyfile(os.path.join(bundle, "artifact", path), destination)
                 os.chmod(destination, 0o644)
             shutil.copytree(bundle, os.path.join(candidate, "bundle"))
-            verify_bundle(os.path.join(candidate, "bundle"), self.request["policy"])
+            verify_bundle(os.path.join(candidate, "bundle"), policy, allow_legacy_runtime=rolling_back)
             composed = inventory(public)["files"]
-            if any(composed.get(path) != value for path, value in manifest["files"].items()) or composed.get("release-manifest.json") != digest(bytes_at(os.path.join(bundle, "artifact/release-manifest.json"))):
+            if any(composed.get(path) != value for path, value in public_files.items()) or (private_manifest and MANIFEST in composed):
                 raise ValueError("composed candidate does not match verified artifact")
             # The complete served tree and private original artifact are sealed.
             # Rollback uses the original bundle and never rebuilds or edits it.
@@ -314,7 +344,15 @@ location / {{ try_files $uri $uri/ /200.html; }}
         accepted = load(os.path.join(release, "accepted.json"))
         if accepted.get("schemaVersion") != 1 or accepted.get("id") != release_id:
             raise ValueError("rollback target has no successful HTTP acceptance record")
-        manifest = verify_bundle(os.path.join(release, "bundle"), self.request["policy"])
+        bundle = os.path.join(release, "bundle")
+        manifest = verify_bundle(bundle, self.request["policy"], allow_legacy_runtime=True)
+        if manifest["environment"] == "production" and self.request.get("productionNativeActivationApproved") is not True:
+            # Retained releases can predate the runtime's production gate.
+            # Their accepted artifacts already require a single mode in all HTML.
+            fallback = bytes_at(os.path.join(bundle, "artifact", "200.html"))
+            modes = re.findall(rb'(?:"meetingMethodMode"|meetingMethodMode):"([^"]+)"', fallback)
+            if modes != [b"mixed"]:
+                raise ValueError("Production separate Initial Consult mode requires PRODUCTION_NATIVE_ACTIVATION_APPROVED=true")
         return release, manifest
 
     def run(self):
@@ -330,7 +368,7 @@ location / {{ try_files $uri $uri/ /200.html; }}
                 if before["id"]:
                     # Validate the already installed public hosting contract and
                     # BasicAuth before uploading a candidate or touching traffic.
-                    self.candidate_http(os.path.join(self.store, "releases", before["id"]), public=True)
+                    self.candidate_http(os.path.join(self.store, "releases", before["id"]), public=True, existing=True)
                 token = uuid.uuid4().hex
                 path = os.path.join(self.store, "incoming", token)
                 os.mkdir(path, 0o700)

@@ -30,7 +30,7 @@ if (!environment || environment === 'dev') {
     if (runtimeString('gaMeasurementId') !== policy.ga.measurementId) throw new Error('generated fallback gaMeasurementId does not match the deployment policy')
     packagePublishableArtifact(root, directory)
     const manifest = { schemaVersion: 1, commit: sourceCommit(root), ...policy, files: artifactFiles(directory) }
-    verifyStaticPolicy(directory, manifest)
+    await verifyStaticPolicy(directory, manifest)
     writeFileSync(join(directory, manifestName), `${JSON.stringify(manifest, null, 2)}\n`)
     console.log(`Release manifest written for ${environment} at commit ${manifest.commit}`)
   } catch (error) {
