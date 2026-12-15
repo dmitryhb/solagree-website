@@ -118,10 +118,14 @@ process.stdout.write('200')
     bundle(join(stage, 'bundle'))
     if (legacyRuntime) {
       const path = 'shared/initial-consult-booking.ts'
+      const policyPath = 'scripts/lib/static-artifact-policy.mjs'
+      const legacyPolicy = readFileSync(new URL('./legacy-static-artifact-policy.mjs', import.meta.url))
       rmSync(join(stage, 'bundle/runtime', path))
+      writeFileSync(join(stage, 'bundle/runtime', policyPath), legacyPolicy)
       const proofPath = join(stage, 'bundle/release-proof.json')
       const proof = JSON.parse(readFileSync(proofPath))
       delete proof.runtime[path]
+      proof.runtime[policyPath] = sha256(legacyPolicy)
       writeFileSync(proofPath, JSON.stringify(proof))
     }
     const seal = { schemaVersion: 1, public: inventory(join(stage, 'public')), bundle: inventory(join(stage, 'bundle')) }

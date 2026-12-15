@@ -63,6 +63,60 @@ function separateArtifact(fixture, booking = {}) {
   fixture.saveManifest()
 }
 
+for (const [description, phonePath] of [
+  ['missing phone path', undefined],
+  ['malformed phone path', 'https://cal.com/initial-consults/taj-phone'],
+  ['duplicate phone path', 'INITIAL-CONSULTS/STACIE']
+]) {
+  for (const options of [[], ['--dry-run']]) {
+    test(`production legacy ${options.length ? 'rollback dry run' : 'rollback'} refuses a ${description} even with approval`, (t) => {
+      const fixture = fixtureFor(t)
+      separateArtifact(fixture, { tajPhoneEventPath: phonePath })
+      const release = fixture.seedTarget({}, { legacyRuntime: true })
+      const previous = readlinkSync(fixture.target)
+      const result = fixture.deploy('production', [`--rollback=${release}`, ...options], { PRODUCTION_NATIVE_ACTIVATION_APPROVED: 'true' })
+      assert.equal(result.status, 1, result.stderr)
+      assert.match(result.stderr, /Initial Consult.*event paths/)
+      assert.equal(readlinkSync(fixture.target), previous)
+      assert.doesNotMatch(result.log, /rsync/)
+    })
+  }
+}
+
+test('production legacy separate rollback previews and activates valid stored phone paths with explicit approval', (t) => {
+  const fixture = fixtureFor(t)
+  separateArtifact(fixture)
+  const release = fixture.seedTarget({}, { legacyRuntime: true })
+  const options = [`--rollback=${release}`]
+  const previous = readlinkSync(fixture.target)
+  const unapproved = fixture.deploy('production', [...options, '--dry-run'], { STAGING_NATIVE_ACTIVATION_APPROVED: 'true' })
+  assert.equal(unapproved.status, 1, unapproved.stderr)
+  assert.match(unapproved.stderr, /PRODUCTION_NATIVE_ACTIVATION_APPROVED=true/)
+  const dryRun = fixture.deploy('production', [...options, '--dry-run'], { PRODUCTION_NATIVE_ACTIVATION_APPROVED: 'true' })
+  assert.equal(dryRun.status, 0, dryRun.stderr)
+  assert.equal(readlinkSync(fixture.target), previous)
+  const approved = fixture.deploy('production', options, { PRODUCTION_NATIVE_ACTIVATION_APPROVED: 'true' })
+  assert.equal(approved.status, 0, approved.stderr)
+  assert.notEqual(readlinkSync(fixture.target), previous)
+  assert.match(readFileSync(join(fixture.target, '200.html'), 'utf8'), /tajPhoneEventPath:"initial-consults\/taj-phone"/)
+  assert.doesNotMatch(approved.log, /rsync/)
+})
+
+test('production legacy rollback checks booking paths on generated pages beyond the fallback', (t) => {
+  const fixture = fixtureFor(t)
+  separateArtifact(fixture)
+  const catalogue = join(fixture.output, 'webinars/index.html')
+  writeFileSync(catalogue, readFileSync(catalogue, 'utf8').replace('initial-consults/taj-phone', 'not-an-event-path'))
+  fixture.manifest.files = artifactFiles(fixture.output)
+  fixture.saveManifest()
+  const release = fixture.seedTarget({}, { legacyRuntime: true })
+  const previous = readlinkSync(fixture.target)
+  const result = fixture.deploy('production', [`--rollback=${release}`, '--dry-run'], { PRODUCTION_NATIVE_ACTIVATION_APPROVED: 'true' })
+  assert.equal(result.status, 1, result.stderr)
+  assert.match(result.stderr, /webinars\/index\.html.*Initial Consult event paths/)
+  assert.equal(readlinkSync(fixture.target), previous)
+})
+
 test('production separate mode requires production approval, including on rollback', (t) => {
   const fixture = fixtureFor(t)
   separateArtifact(fixture)
@@ -109,6 +163,9 @@ test('production promotion and rollback keep Terms and host files while making t
     assert.equal(readFileSync(join(fixture.target, '.well-known/token'), 'utf8'), 'challenge')
   }
   assertPreserved()
+  const checked = fixture.deploy('production', [`--rollback=${previous}`, '--dry-run'])
+  assert.equal(checked.status, 0, checked.stderr)
+  assert.equal(JSON.parse(fixture.host({ mode: 'inspect' }).stdout).id, active.id)
   const restored = fixture.deploy('production', [`--rollback=${previous}`], { RELEASE_EXPECTED_TARGET_SHA256: active.sha256 })
   assert.equal(restored.status, 0, restored.stderr)
   assertPreserved()
