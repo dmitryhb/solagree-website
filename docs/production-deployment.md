@@ -166,6 +166,8 @@ Responses are decoded for compression before comparing with the artifact.
 
 Staging probes pass BasicAuth credentials to curl through stdin. Production
 probes keep the pre-DNS `--resolve` and verify the TLS chain and hostname.
+The host runs route checks with a private empty curl configuration, including
+checks of retained releases whose clients predate the curl `-q` option.
 Before release, confirm the served chain through the approved hosting process.
 With a private CA or a self-signed origin, verify the expected PEM fingerprint
 independently and provision the trusted PEM on the production host. Set

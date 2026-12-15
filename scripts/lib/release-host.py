@@ -187,6 +187,16 @@ class Host:
             "STAGING_NATIVE_ACTIVATION_APPROVED": "true" if self.request.get("nativeActivationApproved") else "",
             "PRODUCTION_NATIVE_ACTIVATION_APPROVED": "true" if existing or self.request.get("productionNativeActivationApproved") is True else "",
         }
+        def verify_routes():
+            # Retained curl clients predate -q. Give them an empty first-choice
+            # config so lookup never reaches the host user's defaults.
+            with tempfile.TemporaryDirectory(prefix="solagree-curl-") as home:
+                with open(os.path.join(home, ".curlrc"), "xb"):
+                    pass
+                env.update({"CURL_HOME": home, "HOME": home, "XDG_CONFIG_HOME": home})
+                check["env"] = env
+                return subprocess.run(["node", os.path.join(runtime, "scripts/lib/release-candidate.mjs")], input=canonical(check), stdout=sys.stderr, check=True)
+
         if public:
             check.update(self.request["publicCheck"])
             # Derive this after caller options: no generic catalogue bypass.
@@ -199,8 +209,7 @@ class Host:
                 # Previously accepted runtimes read curl's CA override from the
                 # environment. Current runtimes also pass the explicit option.
                 env["CURL_CA_BUNDLE"] = check["caCert"]
-            check["env"] = env
-            return subprocess.run(["node", os.path.join(runtime, "scripts/lib/release-candidate.mjs")], input=canonical(check), stdout=sys.stderr, check=True)
+            return verify_routes()
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -228,8 +237,8 @@ location / {{ try_files $uri $uri/ /200.html; }}
                 subprocess.run(["nginx", "-p", nginx + "/", "-c", config, "-t"], stdout=sys.stderr, stderr=sys.stderr, check=True)
                 subprocess.run(["nginx", "-p", nginx + "/", "-c", config], stdout=sys.stderr, stderr=sys.stderr, check=True)
                 started = True
-                check.update({"baseUrl": f"http://127.0.0.1:{port}", "env": env})
-                subprocess.run(["node", os.path.join(runtime, "scripts/lib/release-candidate.mjs")], input=canonical(check), stdout=sys.stderr, check=True)
+                check["baseUrl"] = f"http://127.0.0.1:{port}"
+                verify_routes()
             finally:
                 if started:
                     subprocess.run(["nginx", "-p", nginx + "/", "-c", config, "-s", "quit"], stdout=sys.stderr, stderr=sys.stderr, check=True)
