@@ -159,8 +159,10 @@ shared HTTP contract as `scripts/verify-deployed-routes.mjs` on the private
 candidate before switching and on the public hostname after switching. Each dynamic
 probe must return HTTP 200, `Content-Type: text/html`, an `X-Robots-Tag` carrying
 both noindex and nofollow, and a body exactly matching the uploaded `200.html`.
-The `/webinars` catalogue must return HTTP 200, its generated catalogue HTML,
-and no noindex/none header. Redirects are not followed. Connection errors,
+The `/webinars` catalogue must return HTTP 200 and its generated catalogue HTML.
+Public staging must include both `noindex` and `nofollow` in `X-Robots-Tag`.
+The isolated candidate and public production must omit `noindex` and `none`
+from this header. Redirects are not followed. Connection errors,
 auth pages, proxy error bodies, and every 4xx/5xx response fail the check.
 Responses are decoded for compression before comparing with the artifact.
 
