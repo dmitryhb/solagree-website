@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-async function verifyProductionBooking(runtime, env, path) {
+const loadBooking = () => import('../../shared/initial-consult-booking.ts')
+
+async function verifyProductionBooking(runtime, env, path, bookingModule) {
   if (env.PRODUCTION_NATIVE_ACTIVATION_APPROVED !== 'true') {
     throw new Error('Production separate Initial Consult mode requires PRODUCTION_NATIVE_ACTIVATION_APPROVED=true')
   }
-  const { resolveInitialConsultBookingEvents } = await import('../../shared/initial-consult-booking.ts')
+  const { resolveInitialConsultBookingEvents } = await bookingModule()
   const serialized = runtime.match(/(?:^|[,{])(?:"initialConsultBooking"|initialConsultBooking):(\{(?:[^"{}]|"(?:[^"\\]|\\.)*")*\})/)?.[1]
   // Nuxt serializes this flat object with either quoted keys or bare identifiers.
   const config = serialized && JSON.parse(serialized.replace(/"(?:[^"\\]|\\.)*"|([A-Za-z]\w*)(?=:)/g, (token, key) => key ? JSON.stringify(key) : token))
@@ -14,7 +16,7 @@ async function verifyProductionBooking(runtime, env, path) {
   }
 }
 
-export async function verifyStaticPolicy(directory, manifest, env = process.env) {
+export async function verifyStaticPolicy(directory, manifest, env = process.env, bookingModule = loadBooking) {
   const modes = new Set()
   const immutableLegal = path => path.startsWith('legal/') && path !== 'legal/index.html'
     && !/^legal\/(?:terms-of-service|privacy-policy|accessibility)\/(?:index\.html|_payload\.json)$/.test(path)
@@ -31,7 +33,7 @@ export async function verifyStaticPolicy(directory, manifest, env = process.env)
     if (values.length !== 1 || !['mixed', 'separate'].includes(values[0][1])) throw new Error(`generated HTML ${path} is missing an unambiguous Initial Consult meetingMethodMode`)
     const mode = values[0][1]
     modes.add(mode)
-    if (manifest.environment === 'production' && mode === 'separate') await verifyProductionBooking(runtime, env, path)
+    if (manifest.environment === 'production' && mode === 'separate') await verifyProductionBooking(runtime, env, path, bookingModule)
   }
   if (modes.size !== 1) throw new Error('generated HTML has inconsistent Initial Consult meetingMethodMode values')
   if (manifest.environment === 'staging' && modes.has('separate') && env.STAGING_NATIVE_ACTIVATION_APPROVED !== 'true') throw new Error('staging artifact must retain mixed Initial Consult mode; separate mode requires explicit native activation approval')

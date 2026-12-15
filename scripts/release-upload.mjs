@@ -41,6 +41,15 @@ try {
   const caCert = production ? process.env.PRODUCTION_TLS_CA_CERT || undefined : undefined
   if (caCert && !isAbsolute(caCert)) throw new Error('PRODUCTION_TLS_CA_CERT must be an absolute path on the production host')
   const productionNativeActivationApproved = production && process.env.PRODUCTION_NATIVE_ACTIVATION_APPROVED === 'true'
+  const rollbackRequest = { release: rollback, productionNativeActivationApproved }
+  if (production && rollback) {
+    // Validate retained artifacts with the invoking release client's policy,
+    // while continuing to seal and run the original bundle for HTTP checks.
+    rollbackRequest.productionRollbackPolicy = {
+      staticPolicy: readFileSync(join(root, 'scripts/lib/static-artifact-policy.mjs'), 'utf8'),
+      bookingResolver: readFileSync(join(root, 'shared/initial-consult-booking.ts'), 'utf8')
+    }
+  }
   if (!inspect && !rollback) {
     execFileSync(process.execPath, [join(root, 'scripts/verify-release-artifact.mjs')], { stdio: 'inherit' })
     execFileSync(process.execPath, [join(root, 'scripts/verify-sitemap.mjs')], { stdio: 'inherit' })
@@ -101,7 +110,7 @@ try {
         : { baseUrl: policy.siteOrigin }
     }
     let result
-    if (rollback) result = remote({ ...options, mode: 'rollback', release: rollback })
+    if (rollback) result = remote({ ...options, ...rollbackRequest, mode: 'rollback' })
     else {
       const incoming = remote({ ...options, mode: 'begin' })
       if (!/^[a-f0-9]{32}$/.test(incoming.token) || incoming.path !== `${target.store}/incoming/${incoming.token}`) throw new Error('invalid private upload destination')
@@ -126,7 +135,7 @@ try {
     }
     console.log(`Activated immutable release ${result.id}; previous ${result.previous ?? 'absent'}; commit ${result.commit}`)
   } else if (!inspect) {
-    if (rollback) remote({ mode: 'verify-rollback', release: rollback, productionNativeActivationApproved })
+    if (rollback) remote({ ...rollbackRequest, mode: 'verify-rollback' })
     console.log('Dry run verified; no candidate uploaded or webroot switched. Candidate/public HTTP checks remain mandatory for activation.')
   }
 } catch (error) {

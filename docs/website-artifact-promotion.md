@@ -226,6 +226,10 @@ successful acceptance record, composes its original artifact with the current
 preserved files/assets, runs candidate checks, and atomically switches. The
 result may have a new id because assets introduced after the target release
 remain available to open tabs.
+Production rollback and its dry run also use the current release client's
+static policy to validate the retained HTML. Separate mode requires its
+approval and valid booking paths even for bundles sealed before those checks
+were added. The original bundle and its recorded proof remain sealed.
 
 ```bash
 npm run deploy:staging -- --inspect

@@ -335,6 +335,41 @@ location / {{ try_files $uri $uri/ /200.html; }}
             if os.path.lexists(link):
                 os.unlink(link)
 
+    def verify_production_rollback_policy(self, artifact, manifest):
+        policy = self.request.get("productionRollbackPolicy")
+        if not isinstance(policy, dict) or not all(isinstance(policy.get(key), str) and policy[key] for key in ("staticPolicy", "bookingResolver")):
+            raise ValueError("production rollback requires the current client's static policy and booking resolver")
+        # Both modules come from the trusted client that sent this helper.
+        # Load them in memory so dry runs do not write files on the host.
+        script = """
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+
+const loadModule = source => import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
+try {
+  const { policy, artifact, manifest, approved } = JSON.parse(readFileSync(0, 'utf8'))
+  const { verifyStaticPolicy } = await loadModule(policy.staticPolicy)
+  await verifyStaticPolicy(artifact, manifest, {
+    PRODUCTION_NATIVE_ACTIVATION_APPROVED: approved ? 'true' : ''
+  }, () => loadModule(stripTypeScriptTypes(policy.bookingResolver)))
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
+}
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "--eval", script],
+            input=canonical({
+                "artifact": artifact,
+                "manifest": manifest,
+                "policy": policy,
+                "approved": self.request.get("productionNativeActivationApproved") is True,
+            }),
+            stdout=sys.stderr,
+        )
+        if result.returncode:
+            raise ValueError("production rollback static policy failed")
+
     def rollback_release(self):
         release_id = self.request.get("release", "")
         if not re.fullmatch(r"[a-f0-9]{64}", release_id):
@@ -346,13 +381,8 @@ location / {{ try_files $uri $uri/ /200.html; }}
             raise ValueError("rollback target has no successful HTTP acceptance record")
         bundle = os.path.join(release, "bundle")
         manifest = verify_bundle(bundle, self.request["policy"], allow_legacy_runtime=True)
-        if manifest["environment"] == "production" and self.request.get("productionNativeActivationApproved") is not True:
-            # Retained releases can predate the runtime's production gate.
-            # Their accepted artifacts already require a single mode in all HTML.
-            fallback = bytes_at(os.path.join(bundle, "artifact", "200.html"))
-            modes = re.findall(rb'(?:"meetingMethodMode"|meetingMethodMode):"([^"]+)"', fallback)
-            if modes != [b"mixed"]:
-                raise ValueError("Production separate Initial Consult mode requires PRODUCTION_NATIVE_ACTIVATION_APPROVED=true")
+        if manifest["environment"] == "production":
+            self.verify_production_rollback_policy(os.path.join(bundle, "artifact"), manifest)
         return release, manifest
 
     def run(self):
