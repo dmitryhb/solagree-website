@@ -62,7 +62,10 @@ async function startPublic(fixture) {
   const prefix = join(fixture.directory, 'target-public-nginx')
   mkdirSync(prefix)
   const config = join(prefix, 'nginx.conf')
-  writeFileSync(config, `pid ${prefix}/nginx.pid; error_log ${prefix}/error.log; events {} http { access_log off; default_type text/html; types { application/javascript js mjs; } server { listen 127.0.0.1:${port}; root ${fixture.target}; ${fixture.manifest.environment === 'staging' ? 'add_header X-Robots-Tag "noindex, nofollow" always;' : ''} include ${fixture.directory}/config/nginx/legacy-redirects.conf; include ${fixture.directory}/config/nginx/co-branded-noindex.conf; location / { try_files $uri $uri/ /200.html; } } }`)
+  const environmentConfig = fixture.manifest.environment === 'staging'
+    ? 'add_header X-Robots-Tag "noindex, nofollow" always;'
+    : `include ${fixture.directory}/config/nginx/production-private-files.conf;`
+  writeFileSync(config, `pid ${prefix}/nginx.pid; error_log ${prefix}/error.log; events {} http { access_log off; default_type text/html; types { application/javascript js mjs; } server { listen 127.0.0.1:${port}; root ${fixture.target}; ${environmentConfig} include ${fixture.directory}/config/nginx/legacy-redirects.conf; include ${fixture.directory}/config/nginx/co-branded-noindex.conf; location / { try_files $uri $uri/ /200.html; } } }`)
   execFileSync(join(fixture.directory, 'bin/nginx'), ['-p', prefix + '/', '-c', config], { env: fixture.env, stdio: 'pipe' })
   fixture.baseUrl = `http://127.0.0.1:${port}`
   return () => execFileSync(join(fixture.directory, 'bin/nginx'), ['-p', prefix + '/', '-c', config, '-s', 'quit'], { env: fixture.env, stdio: 'ignore' })
@@ -181,6 +184,30 @@ test('real production nginx uses indexable public catalogue policy and preserves
     assert.match(dynamic.headers.get('x-robots-tag'), /noindex, nofollow/)
     assert.equal(await dynamic.text(), readFileSync(join(fixture.output, '200.html'), 'utf8'))
     assert.ok(accepted.id)
+  } finally { if (stop) stop(); fixture.cleanup() }
+})
+
+test('real production nginx hides deployment metadata while serving the retained Terms and ACME files', async () => {
+  const fixture = setup('production')
+  let stop
+  try {
+    fixture.seedTarget({
+      'legal/partner-terms/2026-10-06/index.html': 'approved Terms',
+      '.htaccess': 'host configuration',
+      '.well-known/acme-challenge/release-fixture': 'ACME challenge'
+    })
+    stop = await startPublic(fixture)
+    fixture.promote()
+    for (const path of ['/.htaccess', '/release-manifest.json']) {
+      const response = await fetch(fixture.baseUrl + path)
+      assert.equal(response.status, 404, path)
+    }
+    const terms = await fetch(fixture.baseUrl + '/legal/partner-terms/2026-10-06/')
+    assert.equal(terms.status, 200)
+    assert.equal(await terms.text(), 'approved Terms')
+    const acme = await fetch(fixture.baseUrl + '/.well-known/acme-challenge/release-fixture')
+    assert.equal(acme.status, 200)
+    assert.equal(await acme.text(), 'ACME challenge')
   } finally { if (stop) stop(); fixture.cleanup() }
 })
 

@@ -97,7 +97,7 @@ test('approved production separate mode rejects malformed and duplicate publishe
 test('production promotion and rollback keep Terms and host files while making the release manifest private', (t) => {
   const fixture = fixtureFor(t)
   const terms = 'legal/partner-terms/2026-10-06/index.html'
-  const previous = fixture.seedTarget({ [terms]: 'approved Terms', '.htaccess': 'host config', '.well-known/token': 'challenge' })
+  const previous = fixture.seedTarget({ [terms]: 'approved Terms', '.htaccess': 'host config', '.well-known/token': 'challenge' }, { legacyRuntime: true })
   const result = fixture.deploy('production', ['--skip-build'])
   assert.equal(result.status, 0, result.stderr)
   const active = JSON.parse(fixture.host({ mode: 'inspect' }).stdout)

@@ -111,11 +111,19 @@ process.stdout.write('200')
     }
     return destination
   }
-  function seedTarget(extra = {}) {
+  function seedTarget(extra = {}, { legacyRuntime = false } = {}) {
     const stage = join(directory, 'target-seed')
     cpSync(output, join(stage, 'public'), { recursive: true })
     for (const [path, content] of Object.entries(extra)) { mkdirSync(join(stage, 'public', path, '..'), { recursive: true }); writeFileSync(join(stage, 'public', path), content) }
     bundle(join(stage, 'bundle'))
+    if (legacyRuntime) {
+      const path = 'shared/initial-consult-booking.ts'
+      rmSync(join(stage, 'bundle/runtime', path))
+      const proofPath = join(stage, 'bundle/release-proof.json')
+      const proof = JSON.parse(readFileSync(proofPath))
+      delete proof.runtime[path]
+      writeFileSync(proofPath, JSON.stringify(proof))
+    }
     const seal = { schemaVersion: 1, public: inventory(join(stage, 'public')), bundle: inventory(join(stage, 'bundle')) }
     const id = sha256(canonical(seal))
     writeFileSync(join(stage, 'release.json'), canonical(seal))
