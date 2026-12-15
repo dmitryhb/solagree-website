@@ -195,3 +195,33 @@ test('requires known SSH host keys for both transports and passes the reviewed C
   assert.match(result.log, /^tls \/go\//m)
   assert.match(result.log, /^tls \/about\/$/m)
 })
+
+test('retained curl probes ignore host defaults during production preflight and rollback', (t) => {
+  const fixture = fixtureFor(t)
+  // Older sealed runtimes invoke curl without -q. Exercise its real config
+  // discovery on a local file, without making an HTTP request.
+  const legacyRoutes = `
+    import { execFileSync } from 'node:child_process'
+    import { appendFileSync } from 'node:fs'
+    export const checkRoutes = ({ httpContext, env }) => {
+      const output = execFileSync('curl', ['-sS', 'file:///dev/null'], {
+        env: { ...env, PATH: env.TEST_SYSTEM_PATH }, encoding: 'utf8'
+      })
+      if (output) throw new Error('inherited host curl configuration')
+      appendFileSync(env.TEST_DEPLOY_LOG, 'legacy ' + httpContext + '\\n')
+    }
+  `
+  const release = fixture.seedTarget({}, { legacyRuntime: true, legacyRoutes })
+  const overrides = { CURL_HOME: join(fixture.directory, 'bin'), TEST_SYSTEM_PATH: process.env.PATH }
+  writeFileSync(join(fixture.directory, 'bin/.curlrc'), 'write-out = "host defaults"\n')
+  const begin = fixture.deploy('production', ['--skip-build'], overrides)
+  assert.equal(begin.status, 0, begin.stderr)
+  assert.match(begin.log, /^legacy public-production$/m)
+  const active = JSON.parse(fixture.host({ mode: 'inspect' }).stdout)
+  const rollback = fixture.deploy('production', [`--rollback=${release}`], {
+    ...overrides, RELEASE_EXPECTED_TARGET_SHA256: active.sha256
+  })
+  assert.equal(rollback.status, 0, rollback.stderr)
+  assert.equal(rollback.log.match(/^legacy public-production$/gm)?.length, 2)
+  assert.match(rollback.log, /^legacy isolated-candidate$/m)
+})

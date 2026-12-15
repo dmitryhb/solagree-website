@@ -111,7 +111,7 @@ process.stdout.write('200')
     }
     return destination
   }
-  function seedTarget(extra = {}, { legacyRuntime = false } = {}) {
+  function seedTarget(extra = {}, { legacyRuntime = false, legacyRoutes } = {}) {
     const stage = join(directory, 'target-seed')
     cpSync(output, join(stage, 'public'), { recursive: true })
     for (const [path, content] of Object.entries(extra)) { mkdirSync(join(stage, 'public', path, '..'), { recursive: true }); writeFileSync(join(stage, 'public', path), content) }
@@ -126,6 +126,11 @@ process.stdout.write('200')
       const proof = JSON.parse(readFileSync(proofPath))
       delete proof.runtime[path]
       proof.runtime[policyPath] = sha256(legacyPolicy)
+      if (legacyRoutes) {
+        const routesPath = 'scripts/lib/route-http-contract.mjs'
+        writeFileSync(join(stage, 'bundle/runtime', routesPath), legacyRoutes)
+        proof.runtime[routesPath] = sha256(legacyRoutes)
+      }
       writeFileSync(proofPath, JSON.stringify(proof))
     }
     const seal = { schemaVersion: 1, public: inventory(join(stage, 'public')), bundle: inventory(join(stage, 'bundle')) }
