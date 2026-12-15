@@ -164,9 +164,12 @@ operator must separately review and authorize the conversion before deployment:
    header includes, TLS and `_nuxt` cache policy. Identify previously managed
    files from the prior manifest; if absent, classify them explicitly. Create a
    private full backup and verify its inventory and restoration procedure.
-2. Confirm Python 3, Node 22+, curl, rsync and nginx are available to the app
-   owner. Production sudo must allow the existing transport user to run Python
-   and rsync as `solagree`; no root-owned mutable public output is required.
+2. Confirm the app owner can run Python 3, curl, rsync, nginx and a Node.js
+   version supported by `engines.node` in [package.json](../package.json).
+   Check `node --version` in the same execution context as the release helper.
+   Production rollback imports `stripTypeScriptTypes` from `node:module`.
+   Production sudo must allow the existing transport user to run Python
+   and rsync as `solagree` without requiring root-owned mutable public output.
    Confirm the web server can traverse/read the release public directories.
 3. Review the actual nginx site configuration and install the repository's
    dynamic noindex and legacy redirect policies as a separate change, retaining
