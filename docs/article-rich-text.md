@@ -141,9 +141,9 @@ contain balanced parentheses — including nested pairs — are preserved comple
 
 ### Unsafe destinations
 
-`javascript:`, `data:`, and protocol-relative (`//example.com`) destinations are
-never rendered as links. The construct stays visible as literal source text and
-is not clickable. The same policy applies to image `src` values.
+`javascript:`, `data:`, and network-path destinations (`//example.com` and
+`/\example.com`) remain visible as literal source text. The same policy applies
+to image `src` values.
 
 ## Degradation rules (nothing disappears silently)
 

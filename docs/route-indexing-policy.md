@@ -1,8 +1,8 @@
 # Static route indexing policy
 
-This table covers the route families protected by the HTTP noindex snippet and
-the public routes whose location precedence it must preserve. The sitemap is an
-explicit allowlist in `app/data/sitemap-routes.ts`, not a list of every route.
+This table describes the production routing contract, including routes covered
+by the HTTP noindex snippet and public routes that take precedence. The sitemap
+is an explicit allowlist built in `shared/sitemap/sitemap-routes.ts`.
 
 | Route family | Sitemap | Initial HTTP `X-Robots-Tag` | Static response or fallback |
 | --- | --- | --- | --- |
@@ -10,6 +10,7 @@ explicit allowlist in `app/data/sitemap-routes.ts`, not a list of every route.
 | `/webinars/*` event details | Excluded | `noindex, nofollow` | Existing file/directory, otherwise named SPA fallback serving `/200.html` |
 | `/meet/*` (including `/meet/:slug/thank-you`) | Excluded | `noindex, nofollow` | Existing file/directory, otherwise named SPA fallback serving `/200.html` |
 | Exact `/webinars` catalogue | Included | Absent | `/webinars/index.html`; exact `/webinars/` redirects to `/webinars` |
+| Legacy `/webinar/view`, `/webinar/cdfa/view` | Excluded | Absent | Generated video pages with `noindex, nofollow` meta |
 | Canonical public/legal routes | Included when allowlisted | Absent | Existing generated file/directory; ordinary SPA fallback for unmatched paths |
 | Legacy redirects | Excluded | Absent | Existing exact/prefix/regex rules in `config/nginx/legacy-redirects.conf`; `/c/*` redirects to `/meet/*` |
 | `/site-map`, `/site-map/` | Excluded | Absent | Server-only 301 to `/sitemap.xml`; deliberately excluded from client redirect parity |
@@ -19,6 +20,10 @@ pages remain non-indexable even if they gain prerendered files. With no valid
 slug inventory at build time, unknown dynamic slugs still return a noindexed
 HTTP 200 fallback. A missing `/200.html` instead fails closed with HTTP 404 and
 the noindex header. Client-rendered errors do not change the initial HTTP status.
+
+Pages with SEO metadata generated for staging also declare `noindex, nofollow`.
+The [optional nginx policy](nginx-static-host-policy.md) describes the separate
+staging-wide header and the 404 policy for ordinary unmatched paths.
 
 Nginx normalizes paths before matching locations, so encoded and duplicate-slash
 aliases receive the same policy. Queries do not change the match. Each dynamic
