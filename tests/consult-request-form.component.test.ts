@@ -147,3 +147,34 @@ describe('ConsultRequestForm accessibility (HIR-369)', () => {
     wrapper.unmount()
   })
 })
+
+describe('Consult request referral codes (SOL-302)', () => {
+  it.each([
+    { raw: 'a', expected: null },
+    { raw: 'a'.repeat(81), expected: null },
+    { raw: 'not/a/code', expected: null },
+    { raw: '  Smith   Law_1 ', expected: 'smith-law_1' },
+    { raw: [null, '', 'AB', 'other'], expected: 'ab' },
+    { raw: 'a'.repeat(80), expected: 'a'.repeat(80) }
+  ])('uses the same validated referral for submission and navigation with $raw', async ({ raw, expected }) => {
+    vi.stubGlobal('useRoute', () => ({ query: { ref: raw } }))
+    submitConsultMock.mockResolvedValueOnce({} as Awaited<ReturnType<typeof submitConsultRequest>>)
+    const wrapper = mountForm()
+
+    try {
+      await fillValidForm(wrapper)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+
+      expect(submitConsultMock).toHaveBeenCalledOnce()
+      expect(submitConsultMock.mock.calls[0]?.[1].referralCode).toBe(expected)
+      expect(navigateToMock).toHaveBeenCalledWith({
+        path: pageContent.thankYouPath,
+        query: expected ? { ref: expected } : undefined
+      })
+    } finally {
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    }
+  })
+})
