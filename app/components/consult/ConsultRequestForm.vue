@@ -19,6 +19,7 @@ import type {
 import { focusPageDestination } from '~/utils/focus-destination'
 import { validateNativeForm } from '~/utils/native-form-validation'
 import { US_PHONE_PATTERN, US_PHONE_TITLE } from '~/utils/phone-pattern'
+import { sanitizeReferralCode } from '~/utils/referral'
 
 const props = defineProps<{
   content: ConsultRequestPageContent
@@ -39,15 +40,7 @@ const contactMethodOptions = computed(() => consultPreferredContactMethodOptions
   disabled: option.value === 'text' && !form.smsOptIn
 })))
 
-const referralCode = computed(() => {
-  const refValue = route.query.ref
-
-  if (Array.isArray(refValue)) {
-    return refValue.find((value) => typeof value === 'string' && value.trim()) ?? null
-  }
-
-  return typeof refValue === 'string' ? refValue.trim() || null : null
-})
+const referralCode = computed(() => sanitizeReferralCode(route.query.ref))
 
 const thankYouPath = computed(() => ({
   path: props.content.thankYouPath,
