@@ -1,9 +1,8 @@
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { releasePolicy } from './lib/release-artifact.mjs'
 import { cleanSource, proofName, runtimeFiles, sha256, verifyProof } from './lib/release-proof.mjs'
@@ -17,8 +16,13 @@ const artifact = join(root, '.output/public')
 let temporary
 try {
   const environment = process.env.NUXT_PUBLIC_DEPLOYMENT_ENVIRONMENT
-  const policy = releasePolicy(environment)
   const production = environment === 'production'
+  const args = process.argv.slice(2)
+  const confirmed = args.includes('--i-confirm-production-deploy')
+  if (production && !confirmed && process.env.DEPLOY_CONFIRM_PRODUCTION !== 'yes') {
+    throw new Error('Production releases require DEPLOY_CONFIRM_PRODUCTION=yes or --i-confirm-production-deploy')
+  }
+  const policy = releasePolicy(environment)
   const username = process.env.STAGING_BASIC_AUTH_USER ?? ''
   const password = process.env.STAGING_BASIC_AUTH_PASSWORD ?? ''
   if (!production && (Boolean(username) !== Boolean(password) || /[:\r\n]/.test(username) || /[\r\n]/.test(password))) throw new Error('Staging BasicAuth credentials must be set together without unsupported characters')
@@ -28,12 +32,24 @@ try {
   for (const [variable, expected] of [['SSH_USER', target.user], ['SSH_HOST', target.host], ['REMOTE_PATH', target.root]]) {
     if (process.env[variable] !== undefined && process.env[variable].replace(/\/$/, '') !== expected) throw new Error(`${variable} must match the reviewed ${environment} destination`)
   }
-  const args = process.argv.slice(2)
   const dryRun = args.includes('--dry-run')
   const inspect = args.includes('--inspect')
   const rollback = args.find(arg => arg.startsWith('--rollback='))?.slice('--rollback='.length)
-  if (args.some(arg => arg !== '--dry-run' && arg !== '--inspect' && !/^--rollback=[a-f0-9]{64}$/.test(arg))) throw new Error('unsupported release option; rollback requires a full release id')
+  const allowedArgs = ['--dry-run', '--inspect', ...(production ? ['--i-confirm-production-deploy'] : [])]
+  if (args.some(arg => !allowedArgs.includes(arg) && !/^--rollback=[a-f0-9]{64}$/.test(arg))) throw new Error('unsupported release option; rollback requires a full release id')
   if (inspect && rollback) throw new Error('--inspect and --rollback cannot be combined')
+  const caCert = production ? process.env.PRODUCTION_TLS_CA_CERT || undefined : undefined
+  if (caCert && !isAbsolute(caCert)) throw new Error('PRODUCTION_TLS_CA_CERT must be an absolute path on the production host')
+  const productionNativeActivationApproved = production && process.env.PRODUCTION_NATIVE_ACTIVATION_APPROVED === 'true'
+  const rollbackRequest = { release: rollback, productionNativeActivationApproved }
+  if (production && rollback) {
+    // Validate retained artifacts with the invoking release client's policy,
+    // while continuing to seal and run the original bundle for HTTP checks.
+    rollbackRequest.productionRollbackPolicy = {
+      staticPolicy: readFileSync(join(root, 'scripts/lib/static-artifact-policy.mjs'), 'utf8'),
+      bookingResolver: readFileSync(join(root, 'shared/initial-consult-booking.ts'), 'utf8')
+    }
+  }
   if (!inspect && !rollback) {
     execFileSync(process.execPath, [join(root, 'scripts/verify-release-artifact.mjs')], { stdio: 'inherit' })
     execFileSync(process.execPath, [join(root, 'scripts/verify-sitemap.mjs')], { stdio: 'inherit' })
@@ -47,7 +63,7 @@ try {
       source.lockSha256 = sha256(execFileSync('git', ['show', `${source.commit}:package-lock.json`], { cwd: root }))
     }
     const manifest = verifyProof(proof, manifestBytes, root, source)
-    verifyStaticPolicy(artifact, manifest)
+    await verifyStaticPolicy(artifact, manifest)
     temporary = mkdtempSync(join(tmpdir(), 'solagree-promotion-'))
     cpSync(artifact, join(temporary, 'artifact'), { recursive: true })
     writeFileSync(join(temporary, proofName), `${JSON.stringify(proof)}\n`, { mode: 0o600 })
@@ -69,9 +85,10 @@ try {
   }
   const helper = Buffer.from(readFileSync(join(root, 'scripts/lib/release-host.py'))).toString('base64')
   const command = `${target.owner ? `sudo -n -u ${target.owner} ` : ''}python3 -c 'import base64;exec(base64.b64decode("${helper}"))'`
+  const sshOptions = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes']
   const remote = request => {
     try {
-      return JSON.parse(execFileSync('ssh', ['-o', 'BatchMode=yes', `${target.user}@${target.host}`, command], {
+      return JSON.parse(execFileSync('ssh', [...sshOptions, `${target.user}@${target.host}`, command], {
         input: JSON.stringify({ root: target.root, store: target.store, policy, ...request }), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['pipe', 'pipe', 'inherit']
       }))
     } catch { throw new Error('remote release validation failed; inspect the error above') }
@@ -83,15 +100,21 @@ try {
     const expected = process.env.RELEASE_EXPECTED_TARGET_SHA256 ?? (!production ? process.env.STAGING_EXPECTED_TARGET_SHA256 : undefined)
     if (expected !== before.sha256) throw new Error('RELEASE_EXPECTED_TARGET_SHA256 must pin the reviewed active inventory; no files uploaded')
     if ((process.env.RELEASE_TARGET_QUIESCED ?? (!production ? process.env.STAGING_TARGET_QUIESCED : undefined)) !== 'true') throw new Error('target writers must be held; RELEASE_TARGET_QUIESCED=true is required')
-    const options = { expected, initialize: process.env.RELEASE_INITIALIZE === 'true', nativeActivationApproved: process.env.STAGING_NATIVE_ACTIVATION_APPROVED === 'true', auth: production ? {} : { STAGING_BASIC_AUTH_USER: process.env.STAGING_BASIC_AUTH_USER ?? '', STAGING_BASIC_AUTH_PASSWORD: process.env.STAGING_BASIC_AUTH_PASSWORD ?? '' }, publicCheck: production
-      ? { baseUrl: policy.siteOrigin, resolve: `www.solagree.com:443:${target.host}`, insecure: true }
-      : { baseUrl: policy.siteOrigin } }
+    const options = {
+      expected, initialize: process.env.RELEASE_INITIALIZE === 'true',
+      nativeActivationApproved: process.env.STAGING_NATIVE_ACTIVATION_APPROVED === 'true',
+      productionNativeActivationApproved,
+      auth: production ? {} : { STAGING_BASIC_AUTH_USER: username, STAGING_BASIC_AUTH_PASSWORD: password },
+      publicCheck: production
+        ? { baseUrl: policy.siteOrigin, resolve: `www.solagree.com:443:${target.host}`, caCert }
+        : { baseUrl: policy.siteOrigin }
+    }
     let result
-    if (rollback) result = remote({ ...options, mode: 'rollback', release: rollback })
+    if (rollback) result = remote({ ...options, ...rollbackRequest, mode: 'rollback' })
     else {
       const incoming = remote({ ...options, mode: 'begin' })
       if (!/^[a-f0-9]{32}$/.test(incoming.token) || incoming.path !== `${target.store}/incoming/${incoming.token}`) throw new Error('invalid private upload destination')
-      const rsync = ['-az', '--delete', '--chmod=D700,F600']
+      const rsync = ['-az', '--delete', '--chmod=D700,F600', '-e', `ssh ${sshOptions.join(' ')}`]
       if (target.owner) rsync.push(`--rsync-path=sudo -n -u ${target.owner} rsync`)
       rsync.push(`${temporary}/`, `${target.user}@${target.host}:${incoming.path}/`)
       execFileSync('rsync', rsync, { stdio: 'inherit' })
@@ -112,7 +135,7 @@ try {
     }
     console.log(`Activated immutable release ${result.id}; previous ${result.previous ?? 'absent'}; commit ${result.commit}`)
   } else if (!inspect) {
-    if (rollback) remote({ mode: 'verify-rollback', release: rollback })
+    if (rollback) remote({ ...rollbackRequest, mode: 'verify-rollback' })
     console.log('Dry run verified; no candidate uploaded or webroot switched. Candidate/public HTTP checks remain mandatory for activation.')
   }
 } catch (error) {

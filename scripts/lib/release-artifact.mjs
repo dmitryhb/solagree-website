@@ -38,6 +38,9 @@ export function releasePolicy(environment, env = process.env) {
     return [field, actual]
   }))
   const { ga } = deploymentAnalytics({ ...env, NUXT_PUBLIC_DEPLOYMENT_ENVIRONMENT: environment })
+  if (environment === 'production' && !ga.enabled && env.ANALYTICS_DISABLED !== 'true') {
+    throw new Error('Production GA policy requires NUXT_PUBLIC_GA_MEASUREMENT_ID or ANALYTICS_DISABLED=true')
+  }
   return { environment, ...values, ga }
 }
 

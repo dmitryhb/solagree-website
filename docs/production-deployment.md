@@ -20,6 +20,9 @@ inventory without uploading. `--inspect` reads it without requiring local output
 `--rollback=<retained-release-id>` restores a verified artifact without rebuilding.
 `--skip-route-check` is rejected. Public URL/Portal environment and GA policies
 remain mandatory. SSH destinations and webroots are fixed to the reviewed host.
+Pass `--i-confirm-production-deploy` or set `DEPLOY_CONFIRM_PRODUCTION=yes`
+for production operations, including inspection, dry runs and rollback. Have
+the reviewed SSH host key in `known_hosts` before using this transport.
 
 After live-release authorization and host conversion, use the commands and
 inventory-pin/writer-hold procedure in the mechanism runbook. Do not use the old
@@ -33,9 +36,10 @@ active-directory rsync or directory-rename procedure.
 - `https://www.solagree.com` root → `/home/solagree/public_html`, with SPA fallback `try_files $uri $uri/ /200.html;` so dynamic Nuxt paths (`/go/:slug`, `/cdfa/go/:slug`, `/webinars/:id`) work after a static deploy
 - legacy pre-Nuxt URLs → 301 redirects via `/etc/nginx/snippets/solagree-legacy-redirects.conf`
 - `X-Robots-Tag: noindex, nofollow` response headers for `/go/*`, `/cdfa/go/*`, `/webinars/*`, and `/meet/*` (including intake thank-you pages) via `/etc/nginx/snippets/solagree-co-branded-noindex.conf`; exact `/webinars` stays indexable
+- HTTP 404 responses for `/release-manifest.json` and `/.htaccess` via `config/nginx/production-private-files.conf`
 - `https://solagree.com` → 301 to `https://www.solagree.com`
 - `_nuxt/*` immutable cache headers
-- TLS via `/etc/nginx/snippets/solagree-ssl.conf` (currently the self-signed cert at `/etc/ssl/solagree/`; flip to Let's Encrypt on DNS cutover)
+- TLS via `/etc/nginx/snippets/solagree-ssl.conf` with the certificate and trust chain verified before release
 
 The snippets are an operator-managed hosting prerequisite. Their installation,
 configuration backup, `nginx -t` and reload require a separately reviewed hosting
@@ -43,12 +47,13 @@ change. The immutable release helper uses private loopback nginx for candidate
 validation and checks the public `/about/` redirect plus dynamic route contract
 before/after activation. It never edits the public nginx site configuration.
 
-The `www.solagree.com` server block must include both snippets before the SPA
+The `www.solagree.com` server block must include the snippets before the SPA
 fallback:
 
 ```nginx
 include /etc/nginx/snippets/solagree-legacy-redirects.conf;
 include /etc/nginx/snippets/solagree-co-branded-noindex.conf;
+include /etc/nginx/snippets/solagree-production-private-files.conf;
 
 location / {
     try_files $uri $uri/ /200.html;
@@ -114,7 +119,9 @@ intentionally excluded from indexing.
 15.204.253.205  www.solagree.com solagree.com
 ```
 
-Browser will warn on the self-signed cert; accept once for the smoke test.
+Confirm the origin certificate against the expected hostname before the smoke
+test. If the origin still uses a self-signed certificate, provision its
+independently verified PEM on the host as described below.
 
 See `portal/docs/production-deployment.md` for the full environment + DNS cutover checklist.
 
@@ -136,6 +143,10 @@ from another commit or environment must be regenerated through the target
 script. The sitemap origin is checked against that same target even when
 building is skipped. Normal local generation does not create a deployable
 manifest unless an explicit staging/production environment is supplied.
+After production promotion or rollback, the release manifest resides in the
+private release bundle. After the first authorized production release, verify
+HTTP 200 for `/legal/partner-terms/2026-10-06/` and HTTP 404 for
+`/release-manifest.json` and `/.htaccess`.
 
 The manifest is an accidental-mismatch and integrity guard for locally built
 artifacts; it is not a signature or remote build attestation. HIR-624 adds a mandatory preflight proof and private candidate upload, with
@@ -148,30 +159,37 @@ shared HTTP contract as `scripts/verify-deployed-routes.mjs` on the private
 candidate before switching and on the public hostname after switching. Each dynamic
 probe must return HTTP 200, `Content-Type: text/html`, an `X-Robots-Tag` carrying
 both noindex and nofollow, and a body exactly matching the uploaded `200.html`.
-The `/webinars` catalogue must return HTTP 200, its generated catalogue HTML,
-and no noindex/none header. Redirects are not followed. Connection errors,
+The `/webinars` catalogue must return HTTP 200 and its generated catalogue HTML.
+Public staging must include both `noindex` and `nofollow` in `X-Robots-Tag`.
+The isolated candidate and public production must omit `noindex` and `none`
+from this header. Redirects are not followed. Connection errors,
 auth pages, proxy error bodies, and every 4xx/5xx response fail the check.
 Responses are decoded for compression before comparing with the artifact.
 
-Staging probes retain BasicAuth, passing the configured credentials to curl
-through stdin rather than command arguments or logs. The production verifier
-retains the pre-DNS `--resolve` and self-signed-certificate options. These
-HTTP checks remain separate from the mandatory artifact/proof gate. Route
-checks cannot be skipped. Local fixtures do not prove live server acceptance.
+Staging probes pass BasicAuth credentials to curl through stdin. Production
+probes keep the pre-DNS `--resolve` and verify the TLS chain and hostname.
+The host runs route checks with a private empty curl configuration, including
+checks of retained releases whose clients predate the curl `-q` option.
+Before release, confirm the served chain through the approved hosting process.
+With a private CA or a self-signed origin, verify the expected PEM fingerprint
+independently and provision the trusted PEM on the production host. Set
+`PRODUCTION_TLS_CA_CERT` to its absolute path on that host for the deploy
+verifier. The standalone `verify-deployed-routes.mjs` accepts `--cacert` with
+a local path. These HTTP checks are mandatory alongside the artifact proof.
 
 ## Deployment analytics (HIR-619)
 
 `NUXT_PUBLIC_DEPLOYMENT_ENVIRONMENT` is `dev`, `staging` or `production`;
 missing means `dev`. Nuxt's `NODE_ENV=production` during static generation does
 not select an analytics property. Both deploy scripts explicitly choose their
-deployment environment. A missing, empty or whitespace-only
+deployment environment. At runtime a missing, empty or whitespace-only
 `NUXT_PUBLIC_GA_MEASUREMENT_ID` disables gtag scripts, GA events and the default
-quiz/qualifier analytics policy in every environment. An explicitly selected
-GA4 ID enables analytics without changing event names. To enable the approved
-production property, run:
+quiz/qualifier analytics policy. Production release preparation and deployment
+require an explicit GA4 ID or `ANALYTICS_DISABLED=true` with an empty ID. To
+enable the approved production property, run:
 
 ```bash
-NUXT_PUBLIC_GA_MEASUREMENT_ID=G-TCGL2PDNNY npm run deploy:production
+NUXT_PUBLIC_GA_MEASUREMENT_ID=G-TCGL2PDNNY npm run deploy:production -- --i-confirm-production-deploy
 ```
 
 Staging should normally use the disabled default or an explicitly chosen
@@ -184,3 +202,12 @@ Focused evidence: `tests/deployment-analytics.test.mts` covers the nine
 environment/ID combinations. The disabled staging browser test runs with all
 external requests blocked and verifies that even a host-supplied gtag receives
 no events. Neither test sends analytics to a real property.
+
+## Initial Consult booking mode
+
+Production defaults to `mixed`. For an approved native Phone/Zoom activation,
+set `NUXT_PUBLIC_CALCOM_INITIAL_CONSULT_MEETING_METHOD_MODE=separate` and
+`PRODUCTION_NATIVE_ACTIVATION_APPROVED=true`. Each published booking option
+must have valid distinct Zoom and Phone event paths. Preparation and reuse
+check the generated HTML, and rollback to a separate-mode release also
+requires explicit approval.

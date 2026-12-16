@@ -17,7 +17,7 @@ export function verifyResponse({ status, headers, body, expectedBody, noindex, r
   if (!body.equals(expectedBody)) throw new Error(`${route} body does not match the generated ${catalogue ? 'webinar catalogue' : 'HTML fallback'}`)
 }
 
-export async function checkRoutes({ baseUrl, artifactDirectory, resolve, insecure = false, legacyRedirect = false, httpContext, env = process.env }) {
+export async function checkRoutes({ baseUrl, artifactDirectory, resolve, caCert, legacyRedirect = false, httpContext, env = process.env }) {
   if (!['isolated-candidate', 'public-staging', 'public-production'].includes(httpContext)) throw new Error('A trusted explicit HTTP verification context is required')
   const catalogueNoindex = httpContext === 'public-staging'
   const username = env.STAGING_BASIC_AUTH_USER ?? ''
@@ -26,6 +26,11 @@ export async function checkRoutes({ baseUrl, artifactDirectory, resolve, insecur
   if (/[:\r\n]/.test(username) || /[\r\n]/.test(password)) throw new Error('Staging BasicAuth credentials contain unsupported characters')
   const credentials = `${username}:${password}`.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
   const authConfig = username ? `user = "${credentials}"\n` : ''
+  // Disable curl's user configuration so it cannot override verification.
+  const curlArgs = ['-q', '-sS', '--connect-timeout', '10', '--max-time', '30']
+  if (resolve) curlArgs.push('--resolve', resolve)
+  if (caCert) curlArgs.push('--cacert', caCert)
+  if (authConfig) curlArgs.push('--config', '-')
   const directory = mkdtempSync(join(tmpdir(), 'solagree-route-check-'))
   try {
     for (const [route, file, noindex] of [
@@ -39,11 +44,7 @@ export async function checkRoutes({ baseUrl, artifactDirectory, resolve, insecur
     ]) {
       const headerPath = join(directory, 'headers')
       const bodyPath = join(directory, 'body')
-      const args = ['-sS', '--connect-timeout', '10', '--max-time', '30', '--compressed', '-D', headerPath, '-o', bodyPath, '-w', '%{http_code}']
-      if (resolve) args.push('--resolve', resolve)
-      if (insecure) args.push('--insecure')
-      if (authConfig) args.push('--config', '-')
-      args.push(`${baseUrl.replace(/\/$/, '')}${route}`)
+      const args = [...curlArgs, '--compressed', '-D', headerPath, '-o', bodyPath, '-w', '%{http_code}', `${baseUrl.replace(/\/$/, '')}${route}`]
       const result = await new Promise((resolveResult, reject) => {
         const child = spawn('curl', args, { env, stdio: ['pipe', 'pipe', 'pipe'] })
         let status = ''
@@ -60,11 +61,7 @@ export async function checkRoutes({ baseUrl, artifactDirectory, resolve, insecur
       console.log(`Route check passed: ${route} returned HTTP 200 with the generated HTML${noindex ? ' and noindex' : ' and is indexable'}`)
     }
     if (legacyRedirect) {
-      const args = ['-sS', '--connect-timeout', '10', '--max-time', '30', '-o', '/dev/null', '-w', '%{http_code} %{redirect_url}']
-      if (resolve) args.push('--resolve', resolve)
-      if (insecure) args.push('--insecure')
-      if (authConfig) args.push('--config', '-')
-      args.push(`${baseUrl.replace(/\/$/, '')}/about/`)
+      const args = [...curlArgs, '-o', '/dev/null', '-w', '%{http_code} %{redirect_url}', `${baseUrl.replace(/\/$/, '')}/about/`]
       const result = await new Promise((resolveResult, reject) => {
         const child = spawn('curl', args, { env, stdio: ['pipe', 'pipe', 'pipe'] })
         let output = ''

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { get, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import test from 'node:test'
 
@@ -90,22 +90,30 @@ test('nginx preserves first-response noindex, auth, security headers, and locati
   const containerName = `solagree-noindex-nginx-${process.pid}-${Date.now()}`
 
   try {
-    mkdirSync(join(runtimeDir, 'site', 'webinars'), { recursive: true })
-    mkdirSync(join(runtimeDir, 'site', 'go'), { recursive: true })
-    mkdirSync(join(runtimeDir, 'site', 'meet', 'generated', 'thank-you'), { recursive: true })
-    mkdirSync(join(runtimeDir, 'site', 'legal', 'privacy-policy'), { recursive: true })
+    // The nginx worker has a different UID and must read these synthetic bind mounts under any umask.
+    for (const [file, content] of [
+      ['site/200.html', 'SPA fallback'],
+      ['site/plain.html', 'Ordinary static page'],
+      ['site/go/existing.html', 'Existing dynamic-family static file'],
+      ['site/webinars/index.html', 'Webinar catalogue'],
+      ['site/meet/generated/index.html', 'Generated intake form'],
+      ['site/meet/generated/thank-you/index.html', 'Generated intake thank-you'],
+      ['site/meet/existing.html', 'Existing intake static file'],
+      ['site/legal/privacy-policy/index.html', 'Privacy policy'],
+      ['site/sitemap.xml', '<urlset>fixture sitemap</urlset>'],
+      ['users', 'user:$apr1$hir611$HkWMaK0PkjgCJmQFAYotH/\n']
+    ] as const) {
+      const path = join(runtimeDir, file)
+      const directory = dirname(path)
+      mkdirSync(directory, { recursive: true })
+      for (let parent = directory; parent !== runtimeDir; parent = dirname(parent)) {
+        chmodSync(parent, 0o755)
+      }
+      writeFileSync(path, content)
+      chmodSync(path, 0o644)
+    }
     cpSync(new URL('../config/nginx/co-branded-noindex.conf', import.meta.url), join(runtimeDir, 'noindex.conf'))
     cpSync(new URL('../config/nginx/legacy-redirects.conf', import.meta.url), join(runtimeDir, 'legacy.conf'))
-    writeFileSync(join(runtimeDir, 'site', '200.html'), 'SPA fallback')
-    writeFileSync(join(runtimeDir, 'site', 'plain.html'), 'Ordinary static page')
-    writeFileSync(join(runtimeDir, 'site', 'go', 'existing.html'), 'Existing dynamic-family static file')
-    writeFileSync(join(runtimeDir, 'site', 'webinars', 'index.html'), 'Webinar catalogue')
-    writeFileSync(join(runtimeDir, 'site', 'meet', 'generated', 'index.html'), 'Generated intake form')
-    writeFileSync(join(runtimeDir, 'site', 'meet', 'generated', 'thank-you', 'index.html'), 'Generated intake thank-you')
-    writeFileSync(join(runtimeDir, 'site', 'meet', 'existing.html'), 'Existing intake static file')
-    writeFileSync(join(runtimeDir, 'site', 'legal', 'privacy-policy', 'index.html'), 'Privacy policy')
-    writeFileSync(join(runtimeDir, 'site', 'sitemap.xml'), '<urlset>fixture sitemap</urlset>')
-    writeFileSync(join(runtimeDir, 'users'), 'user:$apr1$hir611$HkWMaK0PkjgCJmQFAYotH/\n')
     writeFileSync(join(runtimeDir, 'nginx.conf'), `error_log /dev/stderr notice;
 events {}
 http {

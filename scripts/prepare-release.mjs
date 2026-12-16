@@ -26,7 +26,7 @@ try {
   }
   const manifestBytes = readFileSync(join(root, '.output/public/release-manifest.json'))
   const manifest = JSON.parse(manifestBytes)
-  verifyStaticPolicy(join(root, '.output/public'), manifest)
+  await verifyStaticPolicy(join(root, '.output/public'), manifest)
   const proof = {
     schemaVersion: 1, ...source, manifestSha256: sha256(manifestBytes), files: manifest.files,
     gates: gateCommands.map(command => ({ command, exitCode: 0 })),
