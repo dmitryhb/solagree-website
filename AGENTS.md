@@ -17,6 +17,17 @@ These standards apply to coding agents working in this repository.
 - Reference the Linear issue in handoff comments and leave the issue in the correct workflow state.
 - Do not merge, close, or mark Linear issues Done until implementation checks have passed and the user has asked for that action.
 
+### Merge through a PR
+
+`develop` takes code only through a merged GitHub pull request, never a direct push or fast-forward, small fixes too. Push the issue branch, open a ready (not Draft) PR against `develop`, and merge it with the shared script:
+
+```sh
+python3 -I -B ~/.claude/skills/plan/scripts/land_pr.py merge --repo dmitryhb/solagree-website --pr N --base develop \
+  --base-sha BASE_SHA --head HEAD_SHA --method squash --subject SUBJECT --body-file FILE --no-ci
+```
+
+The PR body has the lines `Checked head:`, `Checked base:` and `Independent reviewer:`; the commit message has a `Refs` line with the issue key. No other way to merge, no `--admin`, no auto-merge. An explicit instruction from the owner wins. A merge is not permission to deploy.
+
 ## Shared Contracts
 
 - Edit `shared/contracts/` in Portal and run `node scripts/contracts.mjs sync` there to update the manifest and copy the contracts to the Website checkout.
