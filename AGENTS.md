@@ -21,3 +21,7 @@ These standards apply to coding agents working in this repository.
 
 - Edit `shared/contracts/` in Portal and run `node scripts/contracts.mjs sync` there to update the manifest and copy the contracts to the Website checkout.
 - Open a PR in each repository and link the two PRs to each other. Deploy Portal before Website.
+
+## Engineering guidance
+
+Read the [advisory rules](.standard/advisory.md) and [module map](docs/MODULE_MAP.md) before making changes, with existing project rules taking precedence.
