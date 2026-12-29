@@ -5,7 +5,7 @@ These standards apply to coding agents working in this repository.
 ## Workspace Guard
 
 - This project belongs to Hirebrains/Solagree only.
-- Use the authenticated Hirebrains Linear workspace at `linear.app/hirebrains-io` through the `hirebrains_linear` connector.
+- Use the native Linear connection in the current client (Codex Linear app or claude.ai Linear). For HireBrains, require `linear.app/hirebrains-io`. Before updating an issue, resolve its full URL, verify the workspace, identifier and UUID, and write only by the returned UUID. Before creating an issue, verify the workspace and team. If access or identity is uncertain, stop and report it. Never fall back to another server, API or identity.
 - Linear team: `Hirebrains` (`HIR`); implementation issue keys begin with `HIR-`.
 - Authoritative Linear project for all new and active Solagree website and portal tasks: [`SOL — Solagree`](https://linear.app/hirebrains-io/project/sol-solagree-a4e74b5a28ac/overview).
 - The legacy Linear projects `Solagree` and `Solagree Portal` are historical only. Do not create or move new work there unless the user explicitly requests it.
